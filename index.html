@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إيميل حادث سيارة</title>
-<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Three steps, one screen each: fill in the accident details, add photos, then copy the subject and the finished email body with its green table and pictures. PDF pages become pictures, and nothing is uploaded. Licence, ID and registration photos are cropped to one card size automatically, with a manual corner editor. Each document goes inside the email or is downloaded to attach. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
+<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Three steps, one screen each: fill in the accident details, add photos, then copy the subject and the finished email body with its green table and pictures. PDF pages become pictures, and nothing is uploaded. Licence, ID and registration photos are cropped to one card size automatically, with a manual corner editor. Each document goes inside the email or is downloaded to attach, and all documents can be saved as one PDF. Missing items are listed before copying or saving. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a14);--ink:light-dark(#15211a,#eaf2ec);--soft:light-dark(#506056,#a5b8ab);--line:light-dark(#aab8ae,#4b6153);--field:light-dark(#fff,#17261d);--green:#1f7a3f;--desk:light-dark(#dcebe0,#16291e);--link:light-dark(#17632f,#7fd49b);--warn:light-dark(#a32c12,#ffab94)}
@@ -74,7 +74,7 @@ dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border
 <div class="stack"><div><label>العنوان<input id="subject"></label><button class="plain" id="auto" hidden>الرجوع للعنوان التلقائي</button></div>
 <div class="grid"><button class="main big" id="copyS">نسخ العنوان</button><button class="main big" id="copyB">نسخ الإيميل بالصور</button></div></div>
 <p class="note">الصق العنوان في خانة الموضوع، ثم الصق الإيميل في الرسالة. إذا لم تظهر الصور في Outlook، ارجع لخطوة الصور واضغط «نسخ الصورة» والصقها مكانها.</p>
-<div class="plate" id="attBox" hidden><p></p><button id="saveAll"></button></div>
+<div class="plate" id="attBox" hidden><p></p><button class="main" id="savePdf">تنزيل كل المستندات في PDF واحد</button><button id="saveAll" hidden></button></div>
 <details><summary>تعديل المخاطبة والمقدمة</summary><div class="stack">
 <label>سطر المخاطبة<input id="greet"></label>
 <label>مقدمة الإيميل<textarea id="intro" rows="2"></textarea></label>
@@ -86,6 +86,7 @@ dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border
 <dialog id="crop" aria-labelledby="cropT"><h2 id="cropT">قص الصورة</h2><p class="note">اسحب النقاط الأربع إلى زوايا البطاقة. ما خارج الإطار يُحذف.</p>
 <div id="stage"><img id="cropI" alt="الصورة الأصلية" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path/><polygon/></svg></div>
 <div class="acts"><button class="main" id="cropOk">قص</button><button id="cropR">تدوير</button><button id="cropAll">الصورة كاملة</button><button id="cropNo">إلغاء</button></div></dialog>
+<dialog id="warn" aria-labelledby="warnT"><h2 id="warnT">يوجد نواقص</h2><div class="miss" id="warnL"></div><div class="acts"><button class="main" id="warnBack">رجوع للإكمال</button><button id="warnGo"></button></div></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
 {
@@ -97,6 +98,7 @@ const fixed={greet:'السادة المحترمين',intro:'تحية طيبة، 
 const texts=[...F.map(f=>f[0]),'notes'];
 let mode={};try{mode=JSON.parse(localStorage.getItem('accident-mode'))||{}}catch{}
 const att=()=>files.filter(f=>mode[f.c]==='att'&&f.w);
+let lack='',after=null;
 let files=[],own=false,last='car',nextId=1,timer,step=1;
 $('fields').innerHTML=F.map(([k,l,p,d])=>`<label>${l}<input id="${k}" placeholder="${p}" autocomplete="off"${d?` list="${d}"`:''}${k==='phone'?' inputmode="tel"':''} enterkeyhint="next"></label>`).join('');
 $('slots').innerHTML=C.map(([k,l])=>`<div class="slot" data-c="${k}"><div class="top"><b>${l}</b><label class="pick">اختر من الجهاز أو اسحب هنا<input type="file" id="file-${k}" multiple accept="image/*,application/pdf" aria-label="إضافة ${l}"></label></div><div class="how" role="radiogroup" aria-label="مكان ${l}">${[['in','داخل الإيميل'],['att','مرفق']].map(([m,t])=>`<label><input type="radio" name="how-${k}" id="how-${k}-${m}" value="${m}"${(mode[k]==='att')===(m==='att')?' checked':''}><span>${t}</span></label>`).join('')}</div><div class="thumbs"></div></div>`).join('');
@@ -122,9 +124,12 @@ function draw(){
  if(!own)$('subject').value=subject();
  $('auto').hidden=!own;if(step===3)$('mail').innerHTML=body();
  for(const b of ['copyS','copyB'])copied(b,false);
- const A=named();$('attBox').hidden=!A.length;$('attBox').firstChild.textContent='نزّل هذه الملفات وأرفقها بالإيميل بنفسك: '+C.map(([k,l])=>[l,A.filter(a=>a.f.c===k).length]).filter(x=>x[1]).map(([l,n])=>n>1?`${l} (${n})`:l).join('، ');$('saveAll').textContent=`تنزيل المرفقات (${A.length})`;
+ const A=named(),count=L=>C.map(([k,l])=>[l,L.filter(f=>f.c===k).length]).filter(x=>x[1]).map(([l,n])=>n>1?`${l} (${n})`:l).join('، ');
+ $('attBox').hidden=!files.length;$('saveAll').hidden=!A.length;$('saveAll').textContent=`تنزيل صور المرفقات منفصلة (${A.length})`;
+ $('attBox').firstChild.textContent=(A.length?`لا تنسَ إرفاق: ${count(att())}. `:'')+`ملف PDF يجمع: ${count(files)}.`;
  const m=F.filter(f=>!val(f[0])),d=C.filter(c=>!files.some(f=>f.c===c[0])),n=files.length;
- $('miss').innerHTML=m.length+d.length?'<b>ناقص، اضغط على أي بند لإكماله:</b><br>'+m.map(f=>`<button data-field="${f[0]}">${f[1]}</button>`).join('')+d.map(c=>`<button data-doc="${c[0]}">${c[1]}</button>`).join(''):'';
+ lack=[...m.map(f=>`<button data-field="${f[0]}">${f[1]}</button>`),...d.map(c=>`<button data-doc="${c[0]}">${c[1]}</button>`)].join('');
+ $('miss').innerHTML=lack&&'<b>ناقص، اضغط على أي بند لإكماله:</b><br>'+lack;
  const say=(i,t,ok)=>{const e=document.querySelector(`nav [data-go="${i}"] small`);e.textContent=t;e.className=ok?'done':''};
  say(1,m.length?`${F.length-m.length} من ${F.length}`:'مكتملة',!m.length);say(2,d.length?`${C.length-d.length} من ${C.length}`:'مكتملة',!d.length);say(3,m.length+d.length?'يوجد نواقص':'جاهز',!(m.length+d.length));
  plateView();
@@ -132,12 +137,38 @@ function draw(){
 // Attachments: a web page cannot attach files to an email, so they are downloaded with clear names.
 const named=()=>{const n={};return att().map(f=>{const i=n[f.c]=(n[f.c]||0)+1;return {f,name:[C.find(c=>c[0]===f.c)[1],val('plate').replace(/[\\/:*?"<>|]/g,''),i>1?i:''].filter(Boolean).join(' ')+'.jpg'}})};
 let saver=null;(async()=>{try{saver=await window.claude?.use?.('downloads')||null}catch{}})();
+const NOSAVE='التنزيل غير متاح هنا. ارجع لخطوة الصور واضغط «نسخ الصورة» أو اختر «داخل الإيميل».';
+async function save(name,data){if(window.claude){if(!saver)throw 0;return saver.save({filename:name,data})}
+ const u=URL.createObjectURL(data),l=document.createElement('a');l.href=u;l.download=name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function saveAll(){const A=named();let n=0;
- try{for(const a of A){const data=blob(a.f.src);
-  if(window.claude){if(!saver)throw 0;await saver.save({filename:a.name,data})}
-  else{const u=URL.createObjectURL(data),l=document.createElement('a');l.href=u;l.download=a.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(A.length>1)await new Promise(y=>setTimeout(y,400))}
+ try{for(const a of A){await save(a.name,blob(a.f.src));if(!window.claude&&A.length>1)await new Promise(y=>setTimeout(y,400));
   n++}toast(`تم تنزيل ${n} من المرفقات. أرفقها بالإيميل قبل الإرسال.`)}
- catch{toast(window.claude&&!saver?'التنزيل غير متاح هنا. ارجع لخطوة الصور واضغط «نسخ الصورة» أو اختر «داخل الإيميل».':`نزل ${n} من ${A.length}. اضغط تنزيل المرفقات مرة ثانية.`)}}
+ catch{toast(window.claude&&!saver?NOSAVE:`نزل ${n} من ${A.length}. اضغط تنزيل المرفقات مرة ثانية.`)}}
+// One PDF of every document: each A4 page is drawn on a canvas, so Arabic labels need no embedded font.
+async function pages(){const W=1654,H=2339,M=90,out=[];let v=null,x,used=0,kind='';
+ const flush=()=>{if(v)out.push(blob(v.toDataURL('image/jpeg',.86)));v=null};
+ for(const f of C.flatMap(c=>files.filter(f=>f.c===c[0]&&f.w))){
+  const full=f.doc||f.c==='report',k=full?'full':f.card?'card':'photo';if(!v||full||k!==kind||used===2){flush();v=document.createElement('canvas');v.width=W;v.height=H;x=v.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);used=0}
+  const im=new Image;im.src=f.src;await im.decode();
+  const top=M+used*(H-2*M)/2,room=(full?H-2*M:(H-2*M)/2)-110,z=Math.min((W-2*M)/f.w,room/f.h,f.card?1.2:2),w=f.w*z,h=f.h*z;
+  x.fillStyle='#1f7a3f';x.font='bold 40px Cairo,Tahoma,Arial,sans-serif';x.direction='rtl';x.textAlign='right';x.textBaseline='top';x.fillText(C.find(c=>c[0]===f.c)[1],W-M,top);
+  x.imageSmoothingQuality='high';x.drawImage(im,(W-w)/2,top+75,w,h);used++;kind=k}
+ flush();return {out,W,H}}
+async function makePdf(){const {out,W,H}=await pages(),enc=new TextEncoder,parts=[],at=[];let n=0;
+ const put=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);n+=u.length},obj=(i,t)=>{at[i]=n;put(`${i} 0 obj\n${t}\nendobj\n`)};
+ put('%PDF-1.4\n%\u00e2\u00e3\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${out.length}/Kids[${out.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
+ for(let i=0;i<out.length;i++){const a=3+i*3,d=new Uint8Array(await out[i].arrayBuffer()),c='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+  obj(a,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${a+2} 0 R>>>>/Contents ${a+1} 0 R>>`);obj(a+1,`<</Length ${c.length}>>\nstream\n${c}\nendstream`);
+  at[a+2]=n;put(`${a+2} 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>\nstream\n`);put(d);put('\nendstream\nendobj\n')}
+ const x=n,t=at.length;put(`xref\n0 ${t}\n0000000000 65535 f \n`+at.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${t}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'})}
+async function savePdf(){const b=$('savePdf'),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent='جارٍ تجهيز PDF...';
+ try{const d=await makePdf(),mb=d.size/1048576;await save(['مرفقات حادث',val('plate'),val('contract')].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g,'')+'.pdf',d);
+  toast(mb>20?`تم التنزيل، لكن حجم الملف ${mb.toFixed(0)} ميجا وقد يرفضه الإيميل. احذف بعض الصور ثم أعد التنزيل.`:'تم تنزيل ملف PDF. أرفقه بالإيميل قبل الإرسال.')}
+ catch{toast(window.claude&&!saver?NOSAVE:'لم يكتمل تنزيل PDF. اضغط الزر مرة ثانية.')}finally{b.disabled=false;b.textContent=t}}
+// Ask before finishing with gaps or a plate that does not match; the person can still go on.
+function guard(label,fn){const bad=$('plateBox').classList.contains('bad')&&!$('plateBox').hidden;if(!lack&&!bad)return fn();
+ $('warnL').innerHTML=(bad?'<p><b>رقم اللوحة مختلف عن الصور. راجعه قبل الإرسال.</b></p>':'')+(lack&&'<p>اضغط على أي بند لإكماله:</p>'+lack);$('warnT').textContent=lack?'يوجد نواقص':'راجع رقم اللوحة';$('warnGo').textContent=label;after=fn;$('warn').showModal()}
 const LABEL={copyS:'نسخ العنوان',copyB:'نسخ الإيميل بالصور'};
 function copied(id,ok){const b=$(id);b.textContent=ok?'✓ تم '+LABEL[id]:LABEL[id];b.classList.toggle('ok',ok)}
 function go(n,focus=true){if(n!==step&&!$('toast').querySelector('button'))$('toast').hidden=true;step=n;for(const s of document.querySelectorAll('[data-step]'))s.hidden=s.dataset.step!=n;
@@ -302,14 +333,16 @@ function copy(plain,html){let ok=false;const h=e=>{e.preventDefault();e.stopImme
  document.addEventListener('copy',h,true);try{document.execCommand('copy')}catch{}document.removeEventListener('copy',h,true);return ok}
 $('copyS').onclick=async()=>{const s=$('subject').value;let ok=copy(s);if(!ok)try{await navigator.clipboard.writeText(s);ok=true}catch{}
  if(!ok)$('subject').select();copied('copyS',ok);toast(ok?'تم نسخ العنوان':'العنوان محدد الآن، اضغط Ctrl+C')};
-$('copyB').onclick=()=>{const w=$('plateBox').classList.contains('bad')&&!$('plateBox').hidden;
+$('copyB').onclick=()=>guard('نسخ رغم النقص',copyMail);
+function copyMail(){const w=$('plateBox').classList.contains('bad')&&!$('plateBox').hidden;
  const ok=copy($('mail').innerText,body());copied('copyB',ok);if(ok)toast(w?'تم النسخ، لكن رقم اللوحة مختلف عن الصور. راجعه قبل الإرسال.':'تم النسخ. الصقه في الإيميل بـ Ctrl+V'+(att().length?'، ولا تنسَ المرفقات.':''));
- else{getSelection().selectAllChildren($('mail'));toast('الإيميل محدد الآن، اضغط Ctrl+C')}};
+ else{getSelection().selectAllChildren($('mail'));toast('الإيميل محدد الآن، اضغط Ctrl+C')}}
 $('auto').onclick=()=>{own=false;draw()};
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.go)};
-$('saveAll').onclick=saveAll;
+$('saveAll').onclick=()=>guard('تنزيل رغم النقص',saveAll);$('savePdf').onclick=()=>guard('تنزيل رغم النقص',savePdf);
+$('warnGo').onclick=()=>{$('warn').close();after?.()};$('warnBack').onclick=()=>{$('warn').close();const b=$('miss').querySelector('button');if(b)b.click();else{go(1);$('plate').focus()}};
 $('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);
-$('miss').onclick=e=>{const d=e.target.dataset;if(d.field){go(1);$(d.field).focus()}if(d.doc){go(2);const f=$('file-'+d.doc);last=d.doc;f.focus();f.closest('.slot').scrollIntoView({block:'center'})}};
+$('miss').onclick=$('warnL').onclick=e=>{const d=e.target.dataset;if(d.field||d.doc)$('warn').close();if(d.field){go(1);$(d.field).focus()}if(d.doc){go(2);const f=$('file-'+d.doc);last=d.doc;f.focus();f.closest('.slot').scrollIntoView({block:'center'})}};
 $('fields').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const i=F.findIndex(f=>f[0]===e.target.id);$(F[i+1]?.[0]||'notes').focus()};
 document.addEventListener('input',e=>{const k=e.target.id;if(/file|radio/.test(e.target.type))return;if(k==='subject')own=true;
  if(k in fixed)try{localStorage.setItem('accident-fixed',JSON.stringify(Object.fromEntries(Object.keys(fixed).map(x=>[x,$(x).value]))))}catch{}
