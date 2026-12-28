@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إيميل حادث سيارة</title>
-<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Three steps, one screen each: fill in the accident details, add photos, then copy the subject and the finished email body with its green table and pictures. PDF pages become pictures, and nothing is uploaded. Licence and ID photos are cropped to the card automatically, with a manual corner editor. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
+<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Three steps, one screen each: fill in the accident details, add photos, then copy the subject and the finished email body with its green table and pictures. PDF pages become pictures, and nothing is uploaded. Licence, ID and registration photos are cropped to one card size automatically, with a manual corner editor. Each document goes inside the email or is downloaded to attach. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a14);--ink:light-dark(#15211a,#eaf2ec);--soft:light-dark(#506056,#a5b8ab);--line:light-dark(#aab8ae,#4b6153);--field:light-dark(#fff,#17261d);--green:#1f7a3f;--desk:light-dark(#dcebe0,#16291e);--link:light-dark(#17632f,#7fd49b);--warn:light-dark(#a32c12,#ffab94)}
@@ -39,6 +39,7 @@ h2:focus{outline:0}:focus-visible,.pick:focus-within{outline:3px solid #e0a100;o
 .slot.over{background:var(--desk);border-style:solid}
 .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .top b{font-size:17px}.pick{display:grid;place-items:center;width:100%;min-height:64px;font-size:17px;color:var(--link)}.has .pick{min-height:44px}.pick input{position:absolute;width:1px;height:1px;min-height:0;opacity:0;padding:0}
+.how{display:grid;grid-template-columns:1fr 1fr;margin-top:10px;border:1px solid var(--line);border-radius:6px;overflow:hidden}.how label{position:relative}.how input{position:absolute;inset:0;height:100%;margin:0;opacity:0;cursor:pointer}.how span{display:grid;place-items:center;min-height:44px}.how input:checked+span{background:var(--green);color:#fff}.how input:focus-visible+span{outline:3px solid #e0a100;outline-offset:-3px}
 .thumbs{display:flex;flex-wrap:wrap;gap:10px}
 .thumbs figure{margin:10px 0 0;width:104px;font-size:13px}
 .thumbs img{display:block;width:104px;height:78px;object-fit:cover;border-radius:4px}
@@ -67,12 +68,13 @@ dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border
 <datalist id="ins"><option>شامل<option>ضد الغير</datalist><datalist id="pct"><option>0%<option>25%<option>50%<option>75%<option>100%</datalist><datalist id="drv"><option>لا يوجد</datalist>
 <label style="margin-top:14px">ملاحظات (اختياري)<textarea id="notes" rows="2"></textarea></label></section>
 <section data-step="2" hidden><h2 tabindex="-1">أضف الصور أو ملفات PDF</h2><div id="slots"></div>
-<p class="note" style="margin-top:14px">الصور تبقى داخل متصفحك ولا تُرسل لأي مكان. صور الرخصة والهوية تُقص تلقائيًا على حدود البطاقة.</p></section>
+<p class="note" style="margin-top:14px">الصور تبقى داخل متصفحك ولا تُرسل لأي مكان. الرخصة والهوية والاستمارة تُقص تلقائيًا على حدود البطاقة وتظهر بنفس المقاس.</p></section>
 <section data-step="3" hidden><h2 tabindex="-1">انسخ والصق في الإيميل</h2>
 <div class="miss" id="miss" role="status"></div>
 <div class="stack"><div><label>العنوان<input id="subject"></label><button class="plain" id="auto" hidden>الرجوع للعنوان التلقائي</button></div>
 <div class="grid"><button class="main big" id="copyS">نسخ العنوان</button><button class="main big" id="copyB">نسخ الإيميل بالصور</button></div></div>
 <p class="note">الصق العنوان في خانة الموضوع، ثم الصق الإيميل في الرسالة. إذا لم تظهر الصور في Outlook، ارجع لخطوة الصور واضغط «نسخ الصورة» والصقها مكانها.</p>
+<div class="plate" id="attBox" hidden><p></p><button id="saveAll"></button></div>
 <details><summary>تعديل المخاطبة والمقدمة</summary><div class="stack">
 <label>سطر المخاطبة<input id="greet"></label>
 <label>مقدمة الإيميل<textarea id="intro" rows="2"></textarea></label>
@@ -81,7 +83,7 @@ dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border
 <div class="mail" id="mail"></div></section>
 </main>
 <div class="bar"><div><button id="prev">السابق</button><button class="main" id="next">التالي</button></div></div>
-<dialog id="crop" aria-labelledby="cropT"><h2 id="cropT">قص الصورة</h2><p class="note">اسحب النقاط الأربع إلى زوايا الرخصة. ما خارج الإطار يُحذف.</p>
+<dialog id="crop" aria-labelledby="cropT"><h2 id="cropT">قص الصورة</h2><p class="note">اسحب النقاط الأربع إلى زوايا البطاقة. ما خارج الإطار يُحذف.</p>
 <div id="stage"><img id="cropI" alt="الصورة الأصلية" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path/><polygon/></svg></div>
 <div class="acts"><button class="main" id="cropOk">قص</button><button id="cropR">تدوير</button><button id="cropAll">الصورة كاملة</button><button id="cropNo">إلغاء</button></div></dialog>
 <div id="toast" role="status" hidden></div>
@@ -93,9 +95,11 @@ const F=[['contract','رقم العقد','مثال: A1234567890'],['client','ا�
 const C=[['car','صور السيارة والحادث'],['reg','استمارة السيارة'],['id','الرخصة وهوية العميل'],['report','تقرير الحادث']];
 const fixed={greet:'السادة المحترمين',intro:'تحية طيبة، تم استلام حادث حسب الجدول أدناه'};
 const texts=[...F.map(f=>f[0]),'notes'];
+let mode={};try{mode=JSON.parse(localStorage.getItem('accident-mode'))||{}}catch{}
+const att=()=>files.filter(f=>mode[f.c]==='att'&&f.w);
 let files=[],own=false,last='car',nextId=1,timer,step=1;
 $('fields').innerHTML=F.map(([k,l,p,d])=>`<label>${l}<input id="${k}" placeholder="${p}" autocomplete="off"${d?` list="${d}"`:''}${k==='phone'?' inputmode="tel"':''} enterkeyhint="next"></label>`).join('');
-$('slots').innerHTML=C.map(([k,l])=>`<div class="slot" data-c="${k}"><div class="top"><b>${l}</b><label class="pick">اختر من الجهاز أو اسحب هنا<input type="file" id="file-${k}" multiple accept="image/*,application/pdf" aria-label="إضافة ${l}"></label></div><div class="thumbs"></div></div>`).join('');
+$('slots').innerHTML=C.map(([k,l])=>`<div class="slot" data-c="${k}"><div class="top"><b>${l}</b><label class="pick">اختر من الجهاز أو اسحب هنا<input type="file" id="file-${k}" multiple accept="image/*,application/pdf" aria-label="إضافة ${l}"></label></div><div class="how" role="radiogroup" aria-label="مكان ${l}">${[['in','داخل الإيميل'],['att','مرفق']].map(([m,t])=>`<label><input type="radio" name="how-${k}" id="how-${k}-${m}" value="${m}"${(mode[k]==='att')===(m==='att')?' checked':''}><span>${t}</span></label>`).join('')}</div><div class="thumbs"></div></div>`).join('');
 let saved={};try{saved=JSON.parse(localStorage.getItem('accident-fixed'))||{}}catch{}
 for(const k in fixed)$(k).value=saved[k]??fixed[k];
 const val=k=>$(k).value.trim();
@@ -110,19 +114,30 @@ function body(){
  h+=F.map(([k,l])=>`<tr><td width="50%" align="right" style="${cell}font-weight:bold">${l}</td><td width="50%" align="right" style="${cell}"><span dir="auto">${esc(val(k))||'&nbsp;'}</span></td></tr>`).join('');
  if(val('notes'))h+=head('ملاحظات')+`<tr><td colspan="2" align="right" style="${cell}">${nl(val('notes'))}</td></tr>`;
  h+='</table>';
- for(const [k,l] of C){const g=files.filter(f=>f.c===k&&f.w);if(!g.length)continue;
-  h+=`<p dir="rtl" style="${font}margin:20px 0 8px"><b>${l}</b></p>`+g.map(f=>{const w=f.doc?Math.min(560,f.w):Math.min(560,f.w,Math.round(560*f.w/f.h));return `<p style="margin:0 0 10px"><img src="${f.src}" width="${w}" height="${Math.round(w*f.h/f.w)}" alt="${l}"></p>`}).join('')}
+ const names=C.filter(c=>att().some(f=>f.c===c[0])).map(c=>c[1]);if(names.length)h+=`<p dir="rtl" style="${font}margin:16px 0 8px"><b>المرفقات:</b> ${names.join('، ')}</p>`;
+ for(const [k,l] of C){const g=files.filter(f=>f.c===k&&f.w&&mode[k]!=='att');if(!g.length)continue;
+  h+=`<p dir="rtl" style="${font}margin:20px 0 8px"><b>${l}</b></p>`+g.map(f=>{const w=f.card?420:f.doc?Math.min(560,f.w):Math.min(560,f.w,Math.round(560*f.w/f.h));return `<p style="margin:0 0 10px"><img src="${f.src}" width="${w}" height="${Math.round(w*f.h/f.w)}" alt="${l}"></p>`}).join('')}
  return h+'</div>'}
 function draw(){
  if(!own)$('subject').value=subject();
  $('auto').hidden=!own;if(step===3)$('mail').innerHTML=body();
  for(const b of ['copyS','copyB'])copied(b,false);
+ const A=named();$('attBox').hidden=!A.length;$('attBox').firstChild.textContent='نزّل هذه الملفات وأرفقها بالإيميل بنفسك: '+C.map(([k,l])=>[l,A.filter(a=>a.f.c===k).length]).filter(x=>x[1]).map(([l,n])=>n>1?`${l} (${n})`:l).join('، ');$('saveAll').textContent=`تنزيل المرفقات (${A.length})`;
  const m=F.filter(f=>!val(f[0])),d=C.filter(c=>!files.some(f=>f.c===c[0])),n=files.length;
  $('miss').innerHTML=m.length+d.length?'<b>ناقص، اضغط على أي بند لإكماله:</b><br>'+m.map(f=>`<button data-field="${f[0]}">${f[1]}</button>`).join('')+d.map(c=>`<button data-doc="${c[0]}">${c[1]}</button>`).join(''):'';
  const say=(i,t,ok)=>{const e=document.querySelector(`nav [data-go="${i}"] small`);e.textContent=t;e.className=ok?'done':''};
  say(1,m.length?`${F.length-m.length} من ${F.length}`:'مكتملة',!m.length);say(2,d.length?`${C.length-d.length} من ${C.length}`:'مكتملة',!d.length);say(3,m.length+d.length?'يوجد نواقص':'جاهز',!(m.length+d.length));
  plateView();
 }
+// Attachments: a web page cannot attach files to an email, so they are downloaded with clear names.
+const named=()=>{const n={};return att().map(f=>{const i=n[f.c]=(n[f.c]||0)+1;return {f,name:[C.find(c=>c[0]===f.c)[1],val('plate').replace(/[\\/:*?"<>|]/g,''),i>1?i:''].filter(Boolean).join(' ')+'.jpg'}})};
+let saver=null;(async()=>{try{saver=await window.claude?.use?.('downloads')||null}catch{}})();
+async function saveAll(){const A=named();let n=0;
+ try{for(const a of A){const data=blob(a.f.src);
+  if(window.claude){if(!saver)throw 0;await saver.save({filename:a.name,data})}
+  else{const u=URL.createObjectURL(data),l=document.createElement('a');l.href=u;l.download=a.name;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(A.length>1)await new Promise(y=>setTimeout(y,400))}
+  n++}toast(`تم تنزيل ${n} من المرفقات. أرفقها بالإيميل قبل الإرسال.`)}
+ catch{toast(window.claude&&!saver?'التنزيل غير متاح هنا. ارجع لخطوة الصور واضغط «نسخ الصورة» أو اختر «داخل الإيميل».':`نزل ${n} من ${A.length}. اضغط تنزيل المرفقات مرة ثانية.`)}}
 const LABEL={copyS:'نسخ العنوان',copyB:'نسخ الإيميل بالصور'};
 function copied(id,ok){const b=$(id);b.textContent=ok?'✓ تم '+LABEL[id]:LABEL[id];b.classList.toggle('ok',ok)}
 function go(n,focus=true){if(n!==step&&!$('toast').querySelector('button'))$('toast').hidden=true;step=n;for(const s of document.querySelectorAll('[data-step]'))s.hidden=s.dataset.step!=n;
@@ -229,11 +244,15 @@ function flatten(v,q01,rot=0){
  const r=document.createElement('canvas');r.width=rot%2?H:W;r.height=rot%2?W:H;const e=r.getContext('2d');e.translate(r.width/2,r.height/2);e.rotate(rot*Math.PI/2);e.drawImage(o,-W/2,-H/2);return r}
 const pic=(v,q=.85)=>({src:v.toDataURL('image/jpeg',q),w:v.width,h:v.height});
 const FULL=[[0,0],[1,0],[1,1],[0,1]];
+// Licence, ID and registration are the same physical size (85.6 x 54 mm), so cropped ones share one picture size.
+const CARD=['id','reg'];
+function card(v,q){const r=v.width/v.height,[a,b]=q===FULL?[1.52,1.65]:[1.42,1.88];if(r<a||r>b)return pic(v);
+ const o=document.createElement('canvas');o.width=1000;o.height=631;const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(v,0,0,1000,631);return {...pic(o,.88),card:true}}
 function place(v,c,name,doc){
  const base={c,name},o=pic(v);o.doc=doc;
- if(c!=='id')return [{id:nextId++,...base,...o,orig:o}];
+ if(!CARD.includes(c))return [{id:nextId++,...base,...o,orig:o}];
  let cards=[];try{cards=findCards(v)}catch{}
- return cards.length?cards.map(q=>({id:nextId++,...base,...pic(flatten(v,q)),orig:o,q})):[{id:nextId++,...base,...pic(flatten(v,FULL)),doc,orig:o,miss:true}]}
+ return cards.length?cards.map(q=>({id:nextId++,...base,...card(flatten(v,q),q),orig:o,q})):[{id:nextId++,...base,...pic(flatten(v,FULL)),doc,orig:o,miss:true}]}
 let cropF=null,cq=[];
 const dots=[0,1,2,3].map(i=>{const b=document.createElement('button');b.type='button';b.id='dot'+i;b.setAttribute('aria-label','زاوية '+(i+1)+'، حرّكها بالأسهم');$('stage').append(b);
  const set=(x,y)=>{const n=cq.map(p=>[...p]);n[i]=[Math.min(1,Math.max(0,x)),Math.min(1,Math.max(0,y))];if(convex(n)){cq=n;cropDraw()}};
@@ -243,7 +262,7 @@ const dots=[0,1,2,3].map(i=>{const b=document.createElement('button');b.type='bu
 function cropDraw(){dots.forEach((b,i)=>{b.style.left=cq[i][0]*100+'%';b.style.top=cq[i][1]*100+'%'});const s=$('stage');s.querySelector('polygon').setAttribute('points',cq.map(p=>p.join()).join(' '));s.querySelector('path').setAttribute('d','M0 0H1V1H0Z M'+cq.map(p=>p.join(' ')).join('L')+'Z')}
 function openCrop(f){cropF=f;cq=(f.q||(f.miss?[[.1,.1],[.9,.1],[.9,.9],[.1,.9]]:FULL)).map(p=>[...p]);$('cropI').src=f.orig.src;cropDraw();$('crop').showModal()}
 async function applyCrop(q){const f=cropF,im=new Image;im.src=f.orig.src;await im.decode();const v=document.createElement('canvas');v.width=f.orig.w;v.height=f.orig.h;v.getContext('2d').drawImage(im,0,0);
- Object.assign(f,pic(flatten(v,q,f.rot||0)),{q,miss:false,doc:q===FULL&&f.orig.doc});delete f.plates;thumbs();check()}
+ const z=flatten(v,q,f.rot||0);Object.assign(f,{card:false},CARD.includes(f.c)?card(z,q):pic(z),{q,miss:false,doc:q===FULL&&f.orig.doc});delete f.plates;thumbs();check()}
 $('cropOk').onclick=async()=>{await applyCrop(cq);$('crop').close()};
 $('cropAll').onclick=async()=>{await applyCrop(FULL);$('crop').close()};
 $('cropR').onclick=async()=>{cropF.rot=((cropF.rot||0)+1)%4;await applyCrop(cq);toast('تم تدوير الصورة بعد القص');$('crop').close()};
@@ -269,14 +288,14 @@ async function add(list,c){
  for(const f of [...list]){try{
   if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){const r=await pdf(f,c);if(!r.out.length)throw 0;files.push(...r.out);pages+=r.out.length;if(r.left)cutoff.push(f.name);thumbs();continue}
   const url=URL.createObjectURL(f),im=new Image;im.src=url;try{await im.decode()}finally{URL.revokeObjectURL(url)}
-  const s=Math.min(1,(c==='id'?2000:1200)/Math.max(im.naturalWidth,im.naturalHeight)),v=document.createElement('canvas');v.width=Math.max(1,Math.round(im.naturalWidth*s));v.height=Math.max(1,Math.round(im.naturalHeight*s));
+  const s=Math.min(1,(CARD.includes(c)?2000:1200)/Math.max(im.naturalWidth,im.naturalHeight)),v=document.createElement('canvas');v.width=Math.max(1,Math.round(im.naturalWidth*s));v.height=Math.max(1,Math.round(im.naturalHeight*s));
   const x=v.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,v.width,v.height);x.drawImage(im,0,0,v.width,v.height);
   files.push(...place(v,c,f.name,false));
  }catch{bad.push(f.name)}}
  thumbs();check();
  if(bad.length)toast('تعذر فتح: '+bad.join('، ')+'. استخدم JPG أو PNG أو PDF بدون كلمة مرور.');
  else if(cutoff.length)toast(`أضيفت أول ${MAXP} صفحة فقط من: `+cutoff.join('، '));
- else if(c==='id'){const n=files.filter(f=>f.id>=from),m=n.find(f=>f.miss);if(m){toast('لم تتضح حواف الرخصة. حدد زواياها ثم اضغط قص.');openCrop(m)}else if(n.length)toast('تم قص الرخصة. راجع الصورة، ولو تحتاج ضبط اضغط تعديل القص.')}
+ else if(CARD.includes(c)){const it=c==='id'?'الرخصة':'الاستمارة';const n=files.filter(f=>f.id>=from),m=n.find(f=>f.miss);if(m){toast(`لم تتضح حواف ${it}. حدد زواياها ثم اضغط قص.`);openCrop(m)}else if(n.length)toast(`تم قص ${it}. راجع الصورة، ولو تحتاج ضبط اضغط تعديل القص.`)}
  else if(pages)toast(`تمت إضافة ${pages} من صفحات PDF كصور`);
 }
 function copy(plain,html){let ok=false;const h=e=>{e.preventDefault();e.stopImmediatePropagation();e.clipboardData.setData('text/plain',plain);if(html)e.clipboardData.setData('text/html',html);ok=true};
@@ -284,17 +303,20 @@ function copy(plain,html){let ok=false;const h=e=>{e.preventDefault();e.stopImme
 $('copyS').onclick=async()=>{const s=$('subject').value;let ok=copy(s);if(!ok)try{await navigator.clipboard.writeText(s);ok=true}catch{}
  if(!ok)$('subject').select();copied('copyS',ok);toast(ok?'تم نسخ العنوان':'العنوان محدد الآن، اضغط Ctrl+C')};
 $('copyB').onclick=()=>{const w=$('plateBox').classList.contains('bad')&&!$('plateBox').hidden;
- const ok=copy($('mail').innerText,body());copied('copyB',ok);if(ok)toast(w?'تم النسخ، لكن رقم اللوحة مختلف عن الصور. راجعه قبل الإرسال.':'تم النسخ. الصقه في الإيميل بـ Ctrl+V');
+ const ok=copy($('mail').innerText,body());copied('copyB',ok);if(ok)toast(w?'تم النسخ، لكن رقم اللوحة مختلف عن الصور. راجعه قبل الإرسال.':'تم النسخ. الصقه في الإيميل بـ Ctrl+V'+(att().length?'، ولا تنسَ المرفقات.':''));
  else{getSelection().selectAllChildren($('mail'));toast('الإيميل محدد الآن، اضغط Ctrl+C')}};
 $('auto').onclick=()=>{own=false;draw()};
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.go)};
+$('saveAll').onclick=saveAll;
 $('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);
 $('miss').onclick=e=>{const d=e.target.dataset;if(d.field){go(1);$(d.field).focus()}if(d.doc){go(2);const f=$('file-'+d.doc);last=d.doc;f.focus();f.closest('.slot').scrollIntoView({block:'center'})}};
 $('fields').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const i=F.findIndex(f=>f[0]===e.target.id);$(F[i+1]?.[0]||'notes').focus()};
-document.addEventListener('input',e=>{const k=e.target.id;if(e.target.type==='file')return;if(k==='subject')own=true;
+document.addEventListener('input',e=>{const k=e.target.id;if(/file|radio/.test(e.target.type))return;if(k==='subject')own=true;
  if(k in fixed)try{localStorage.setItem('accident-fixed',JSON.stringify(Object.fromEntries(Object.keys(fixed).map(x=>[x,$(x).value]))))}catch{}
  draw()});
-$('slots').addEventListener('change',e=>{const c=e.target.closest('.slot').dataset.c,l=[...e.target.files];e.target.value='';add(l,c)});
+$('slots').addEventListener('change',e=>{const c=e.target.closest('.slot').dataset.c;
+ if(e.target.type==='radio'){mode[c]=e.target.value;try{localStorage.setItem('accident-mode',JSON.stringify(mode))}catch{}draw();return}
+ const l=[...e.target.files];e.target.value='';add(l,c)});
 $('slots').addEventListener('click',async e=>{const s=e.target.closest('.slot');if(s)last=s.dataset.c;const d=e.target.dataset;
  if(d.del){files=files.filter(f=>f.id!=d.del);thumbs()}
  if(d.crop)openCrop(files.find(f=>f.id==d.crop));
