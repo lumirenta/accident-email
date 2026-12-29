@@ -86,3 +86,7 @@ $('logIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
  await list();toast(`تم استرجاع ${n} سجل`)}catch(err){console.warn(err);toast('هذا الملف ليس نسخة احتياطية من السجل.')}};
 kit.refresh=refresh;kit.list=list;refresh('accident');refresh('debt');if(location.hash==='#log')kit.show('log');
 }
+
+// The moving 3D logo is loaded after everything else; people who ask for less motion keep the still picture.
+{const L=document.getElementById('logo'),calm=matchMedia('(prefers-reduced-motion:reduce)'),go=()=>{if(calm.matches){L.src='logo3d-still.webp';return}const i=new Image();i.onload=()=>{if(!calm.matches)L.src=i.src};i.src='logo3d.webp'};
+ calm.addEventListener('change',go);if(document.readyState==='complete')go();else addEventListener('load',go)}
