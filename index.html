@@ -4,7 +4,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إيميل حادث سيارة</title>
-<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Three steps, one screen each: fill in the accident details, add photos, then copy the subject and the finished email body with its branded table and pictures. PDF pages become pictures, and nothing is uploaded. Licence, ID and registration photos are cropped to one card size automatically, with a manual corner editor. Each document goes inside the email or is downloaded to attach, and all documents can be saved as one PDF. Missing items are listed before copying or saving. A sending step opens a Gmail message to a remembered address, and a log keeps saved emails in the browser. A second section reads contract files (picture, PDF, Excel) and builds a debt contract closing email with an editable table. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
+<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Two screens: upload every file at once and check the details, then review the email with its branded table and pictures and send it. PDF pages become pictures, and nothing is uploaded. Licence, ID and registration photos are cropped to one card size automatically, with a manual corner editor. Each document goes inside the email or is downloaded to attach, and all documents can be saved as one PDF. Missing items are listed before copying or saving. A sending step opens a Gmail message to a remembered address, and a log keeps saved emails in the browser. A second section reads contract files (picture, PDF, Excel) and builds a debt contract closing email with an editable table. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--navy:#002741;--lime:#93d501;--bg:light-dark(#fff,#001827);--ink:light-dark(#002741,#eaf2f7);--soft:light-dark(#4a6072,#a9bfce);--line:light-dark(#93a8b7,#3f6480);--field:light-dark(#fff,#052c45);--green:light-dark(#002741,#93d501);--on:light-dark(#fff,#002741);--desk:light-dark(#e8eff4,#02314f);--link:light-dark(#3f6000,#b4e846);--warn:light-dark(#a32c12,#ffab94)}
@@ -30,7 +30,7 @@ main{max-width:920px;margin:auto;padding:24px 16px 32px}
 .cell.empty input[data-v]{background:light-dark(#fff1ee,#3a1f19)}.cell .alt button{min-height:34px;padding:2px 10px;font-size:13px}
 .form2 .g-hd{background:var(--navy);color:#fff;border-bottom:5px solid var(--lime);border-radius:6px 6px 0 0;padding:8px 18px;margin:0}.g-hd label,.g-hd small,.cell.k-branch .del,.cell.k-contract .del{color:#b9cde0!important}.g-hd .cell{border:0}
 .form2 .g-sum{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0;background:light-dark(#eef3f6,#052c45);padding:0}.g-sum legend{display:none}.g-sum .cell{padding:8px 16px;border:0}.g-sum input{font-size:21px;font-weight:800;direction:ltr;text-align:right}.k-left{background:var(--lime)}.k-left label,.k-left small,.k-left .del{color:var(--navy)!important}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--desk)}
+nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--desk)}
 nav button{border:0;border-bottom:5px solid transparent;border-radius:0;background:none;padding:12px 6px 9px;font-size:18px;line-height:1.35}
 nav button[aria-current]{background:var(--bg);border-color:var(--lime);font-weight:800}
 nav small{display:block;font-size:14px;font-weight:400;color:var(--soft)}nav .done{color:var(--link);font-weight:600}
@@ -38,7 +38,7 @@ nav small{display:block;font-size:14px;font-weight:400;color:var(--soft)}nav .do
 .bar div{max-width:888px;margin:auto;display:flex;gap:10px}
 .bar button{min-height:52px;font-size:18px}.bar .main{flex:1}
 .big{min-height:60px;font-size:19px;font-weight:800;width:100%}
-.big.ok{background:var(--field);color:var(--link);border:2px solid var(--lime)}
+button.ok{background:var(--field);color:var(--link);border:2px solid var(--lime)}
 details{margin-top:24px;border-top:1px solid var(--line);padding-top:8px}summary{min-height:44px;padding:8px 0;font-weight:600;cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px 20px}
 label{display:block;font-weight:600;font-size:15px}
@@ -58,7 +58,7 @@ h2:focus{outline:0}:focus-visible,.pick:focus-within{outline:3px solid light-dar
 .thumbs{display:flex;flex-wrap:wrap;gap:10px}
 .thumbs figure{margin:10px 0 0;width:104px;font-size:13px}
 .thumbs img{display:block;width:104px;height:78px;object-fit:cover;border-radius:4px}
-.thumbs button{width:100%;font-size:13px;padding:2px;margin-top:4px}
+.thumbs select{min-height:34px;padding:2px 6px;font-size:13px}.thumbs button{width:100%;font-size:13px;padding:2px;margin-top:4px}
 .note{font-size:14px;color:var(--soft);margin:6px 0}
 .miss{margin:0 0 16px}.miss b{color:var(--warn)}.miss button{margin:6px 0 0;margin-inline-end:6px;padding:6px 12px;font-size:15px}
 .plate{border-radius:6px;padding:10px 14px;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;background:var(--field);border:2px solid var(--line)}.plate p{margin:0;flex:1 1 220px}.plate.bad{background:#a32c12;border-color:#a32c12;color:#fff}.plate.ok{border-color:var(--green)}
@@ -105,19 +105,20 @@ dialog{border-radius:var(--r);background:light-dark(#f3f9fcf0,#06304bf0)}dialog:
 <header><svg class="st" viewBox="0 0 650 386" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M534 0L378 116A27 27 0 0 0 412 158L612 0ZM283.5 198.5a31.5 31.5 0 1 0 63 0a31.5 31.5 0 1 0-63 0ZM12 386L205 248A36 36 0 0 1 248 305L135 386ZM268 386L503 217.5A24 24 0 0 1 531 256.5L350 386Z"/></svg><div><h1 id="h1">إيميل حادث سيارة</h1><p class="by" lang="en"><bdi>Designed by Emad Selim</bdi></p></div><img class="lg" id="logo" src="logo3d-still.webp" width="478" height="235" alt="لومي Lumi"></header>
 <div class="secs" role="group" aria-label="نوع الإيميل"><button data-sec="accident" aria-pressed="true">حادث سيارة</button><button data-sec="debt" aria-pressed="false">إغلاق عقد مديونية</button><button data-sec="log" aria-pressed="false">السجل</button><button id="reset">حادث جديد</button></div>
 <div id="accident">
-<nav id="steps" aria-label="الخطوات"><button data-go="1">1. البيانات<small></small></button><button data-go="2">2. الصور<small></small></button><button data-go="3">3. النسخ<small></small></button><button data-go="4">4. الإرسال<small></small></button></nav>
+<nav id="steps" aria-label="الخطوات"><button data-go="1">1. الملفات والبيانات<small></small></button><button data-go="3">2. المراجعة والإرسال<small></small></button></nav>
 <main>
 <div class="plate" id="plateBox" role="status" hidden></div>
-<section data-step="1"><h2 tabindex="-1">اكتب بيانات الحادث</h2><div class="drop" id="yDrop" style="margin-bottom:16px"><label class="pick">ارفع عقد يقين لتعبئة البيانات تلقائيًا<input type="file" id="yFile" multiple accept="image/*,application/pdf" aria-label="عقد يقين"></label><p class="note" id="yStatus" role="status" hidden></p></div><div class="grid" id="fields"></div>
+<section data-step="1"><h2 tabindex="-1">ارفع ملفات الحادث</h2><div class="drop" id="yDrop" style="margin-bottom:16px"><label class="pick">كل الملفات مرة واحدة: العقد والصور والاستمارة والرخصة والتقرير<input type="file" id="yFile" multiple accept="image/*,application/pdf" aria-label="كل ملفات الحادث"></label><p class="note" id="yStatus" role="status" hidden></p></div><h2>بيانات الحادث</h2><div class="grid" id="fields"></div>
 <datalist id="ins"><option>شامل<option>ضد الغير</datalist><datalist id="pct"><option>0%<option>25%<option>50%<option>75%<option>100%</datalist><datalist id="drv"><option>لا يوجد</datalist>
 <label style="margin-top:14px">ملاحظات (اختياري)<textarea id="notes" rows="2"></textarea></label></section>
-<section data-step="2" hidden><h2 tabindex="-1">أضف الصور أو ملفات PDF</h2><div id="slots"></div>
+<section data-step="2" hidden><h2 tabindex="-1" style="margin-top:26px">الصور والمستندات</h2><div id="slots"></div>
 <p class="note" style="margin-top:14px">الصور تبقى داخل متصفحك ولا تُرسل لأي مكان. الرخصة والهوية والاستمارة تُقص تلقائيًا على حدود البطاقة وتظهر بنفس المقاس.</p></section>
-<section data-step="3" hidden><h2 tabindex="-1">انسخ والصق في الإيميل</h2>
+<section data-step="4" id="send-accident" hidden></section>
+<section data-step="3" hidden><h2 tabindex="-1" style="margin-top:26px">راجع الإيميل</h2>
 <div class="miss" id="miss" role="status"></div>
 <div class="stack"><div><label>العنوان<input id="subject"></label><button class="plain" id="auto" hidden>الرجوع للعنوان التلقائي</button></div>
-<div class="grid"><button class="main big" id="copyS">نسخ العنوان</button><button class="main big" id="copyB">نسخ الإيميل بالصور</button></div></div>
-<p class="note">الصق العنوان في خانة الموضوع، ثم الصق الإيميل في الرسالة. إذا لم تظهر الصور في الرسالة، ارجع لخطوة الصور واضغط «نسخ الصورة» والصقها مكانها.</p>
+<div class="grid"><button id="copyS">نسخ العنوان</button><button id="copyB">نسخ الإيميل بالصور</button></div></div>
+<p class="note">أزرار النسخ لمن يرسل من برنامج آخر غير Gmail. إذا لم تظهر الصور في الرسالة، ارجع للصور واضغط «نسخ الصورة» والصقها مكانها.</p>
 <div class="plate" id="attBox" hidden><p></p><button class="main" id="savePdf">تنزيل كل المستندات في PDF واحد</button><button id="saveAll" hidden></button></div>
 <details><summary>تعديل المخاطبة والمقدمة</summary><div class="stack">
 <label>سطر المخاطبة<input id="greet"></label>
@@ -125,7 +126,6 @@ dialog{border-radius:var(--r);background:light-dark(#f3f9fcf0,#06304bf0)}dialog:
 </div><p class="note">التعديل محفوظ على هذا المتصفح للمرات القادمة.</p></details>
 <h2 style="margin-top:20px">شكل الإيميل</h2>
 <div class="mail" id="mail"></div></section>
-<section data-step="4" id="send-accident" hidden></section>
 </main>
 <div class="bar"><div><button id="prev">السابق</button><button data-save="accident">حفظ في السجل</button><button class="main" id="next">التالي</button></div></div>
 </div>
@@ -136,4 +136,4 @@ dialog{border-radius:var(--r);background:light-dark(#f3f9fcf0,#06304bf0)}dialog:
 <div class="acts"><button class="main" id="cropOk">قص</button><button id="cropR">تدوير</button><button id="cropAll">الصورة كاملة</button><button id="cropNo">إلغاء</button></div></dialog>
 <dialog id="warn" aria-labelledby="warnT"><h2 id="warnT">يوجد نواقص</h2><div class="miss" id="warnL"></div><div class="acts"><button class="main" id="warnBack">رجوع للإكمال</button><button id="warnGo"></button></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="sheet.js?v=14"></script><script src="accident.js?v=14"></script><script src="debt.js?v=14"></script><script src="client.js?v=14"></script><script src="tools.js?v=14"></script></body></html>
+<script src="sheet.js?v=15"></script><script src="accident.js?v=15"></script><script src="debt.js?v=15"></script><script src="client.js?v=15"></script><script src="tools.js?v=15"></script></body></html>

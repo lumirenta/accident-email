@@ -14,7 +14,7 @@ for(const s of ['accident','debt']){people[s]??={to:'',cc:''};
  for(const f of ['to','cc']){const i=$(f+'-'+s);i.value=people[s][f];i.oninput=()=>{people[s][f]=i.value.trim();write('mail-people',people);refresh(s)}}
  $('open-'+s).onclick=()=>ready(s,auto?'فتح رغم النقص':'إرسال رغم النقص',()=>{if(auto)return compose(s);const ok=kit.copy(A[s].plain(),A[s].html()),l=$('link-'+s);l.href=address(s);l.hidden=false;
   const a=document.createElement('a');a.href=l.href;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
-  toast(ok?'تم نسخ الإيميل. الصقه في الرسالة بـ Ctrl+V.':'فتحت الرسالة، لكن النسخ لم يتم. انسخ الإيميل من خطوة النسخ.','حفظ في السجل',()=>keep(s))});}
+  toast(ok?'تم نسخ الإيميل. الصقه في الرسالة بـ Ctrl+V.':'فتحت الرسالة، لكن النسخ لم يتم. انسخ الإيميل من أسفل الصفحة.','حفظ في السجل',()=>keep(s))});}
 const bad=s=>[...split(people[s].to),...split(people[s].cc)].filter(e=>!good(e));
 function ready(s,label,fn){if(!split(people[s].to).length){$('to-'+s).focus();return toast('اكتب إيميل الشخص الأساسي أولًا.')}if(bad(s).length)return toast('راجع كتابة الإيميل: '+bad(s).join('، '));A[s].guard(label,fn)}
 function address(s){const to=split(people[s].to),cc=split(people[s].cc),q=encodeURIComponent;
