@@ -225,7 +225,7 @@ async function pdf(f,c){
   if(o)out.push(...place(o,c,f.name,true))}
   return {out,left:Math.max(0,d.numPages-MAXP)}}finally{task.destroy()}}
 // The Yaqeen contract fills the form: empty cells and cells it filled before, never what a person typed.
-let reads=0;const auto=new Set,TAKE=['contract','client','car','plate','insurance'];
+let reads=0;const auto=new Set,TAKE=['contract','client','phone','car','plate','insurance'];
 async function contract(list){const turn=++reads,b=$('yStatus'),say=t=>{if(turn===reads){b.hidden=!t;b.textContent=t}},done=new Set,look=new Set,other=[];let why='';say('جارٍ قراءة عقد يقين...');
  for(const f of list)try{const r=await kit.debt.scan(f,say);if(turn!==reads)return;why||=r.why||'';
    for(const k of TAKE){const v=r.got[k];if(!v)continue;const name=F.find(q=>q[0]===k)[1];if(!val(k)||auto.has(k)&&(k!=='car'||v.startsWith(val(k)))){$(k).value=v;auto.add(k);done.add(name);if(r.low.includes(k))look.add(name)}else if(!auto.has(k)&&val(k)!==v&&!(k==='plate'))other.push(`${name} في العقد «${v}»`)}
