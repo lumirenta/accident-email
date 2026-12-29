@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>إيميل حادث سيارة</title>
-<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Three steps, one screen each: fill in the accident details, add photos, then copy the subject and the finished email body with its green table and pictures. PDF pages become pictures, and nothing is uploaded. Licence, ID and registration photos are cropped to one card size automatically, with a manual corner editor. Each document goes inside the email or is downloaded to attach, and all documents can be saved as one PDF. Missing items are listed before copying or saving. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
+<meta name="claude:search" content="Arabic right-to-left form that builds a car accident email for a rental company. Three steps, one screen each: fill in the accident details, add photos, then copy the subject and the finished email body with its green table and pictures. PDF pages become pictures, and nothing is uploaded. Licence, ID and registration photos are cropped to one card size automatically, with a manual corner editor. Each document goes inside the email or is downloaded to attach, and all documents can be saved as one PDF. Missing items are listed before copying or saving. A second section reads contract files (picture, PDF, Excel) and builds a debt contract closing email with an editable table. Also known as: accident report email generator, email template builder, نموذج إيميل حادث.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1a14);--ink:light-dark(#15211a,#eaf2ec);--soft:light-dark(#506056,#a5b8ab);--line:light-dark(#aab8ae,#4b6153);--field:light-dark(#fff,#17261d);--green:#1f7a3f;--desk:light-dark(#dcebe0,#16291e);--link:light-dark(#17632f,#7fd49b);--warn:light-dark(#a32c12,#ffab94)}
@@ -15,13 +15,21 @@ h1{font-size:32px;font-weight:800;line-height:1.2;margin:0}
 h2{font-size:20px;font-weight:800;margin:0 0 12px}
 main{max-width:920px;margin:auto;padding:24px 16px 32px}
 .by{margin:2px 0 0;font-size:15px;font-weight:600}
+.secs{background:var(--green);padding:0 max(16px,3vw);display:flex;gap:6px}
+.secs button{border:0;border-radius:6px 6px 0 0;background:#0003;color:#fff;font-size:17px;padding:10px 18px}
+.secs button[aria-pressed=true]{background:var(--desk);color:var(--ink);font-weight:800}
+.drop{border:2px dashed var(--line);border-radius:6px;padding:14px}.drop.over{background:var(--desk);border-style:solid}.drop .pick{min-height:110px}
+.sheet{width:100%;border-collapse:collapse}.sheet th,.sheet td{border:1px solid var(--line);padding:0;text-align:start;font-size:16px}
+.sheet th{width:40%;padding:6px 10px;font-weight:600;background:light-dark(#c9daf8,#22355a)}.sheet .hd th{background:light-dark(#6d9eeb,#2f5597);text-align:center}.sheet .red{color:light-dark(#c00000,#ff9b9b)}.sheet .yel{background:light-dark(#ffe599,#5c4a12)}
+.sheet input{margin:0;border:0;border-radius:0;background:var(--field)}.sheet .empty input{background:light-dark(#fff1ee,#3a1f19)}.sheet .x{width:44px}.sheet .x button{border:0;background:none;padding:0;width:44px;color:var(--soft)}
+.sheet .src{display:block;padding:2px 12px 6px;font-size:13px;color:var(--soft)}.sheet .src button{min-height:32px;padding:2px 10px;font-size:13px;margin-inline-start:6px}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--desk)}
 nav button{border:0;border-bottom:5px solid transparent;border-radius:0;background:none;padding:12px 6px 9px;font-size:18px;line-height:1.35}
 nav button[aria-current]{background:var(--bg);border-color:var(--green);font-weight:800}
 nav small{display:block;font-size:14px;font-weight:400;color:var(--soft)}nav .done{color:var(--link);font-weight:600}
 .bar{position:sticky;bottom:0;z-index:5;background:var(--desk);padding:10px 16px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
 .bar div{max-width:888px;margin:auto;display:flex;gap:10px}
-.bar button{min-height:52px;font-size:18px}#next{flex:1}
+.bar button{min-height:52px;font-size:18px}.bar .main{flex:1}
 .big{min-height:60px;font-size:19px;font-weight:800;width:100%}
 .big.ok{background:var(--field);color:var(--link);border:2px solid var(--green)}
 details{margin-top:24px;border-top:1px solid var(--line);padding-top:8px}summary{min-height:44px;padding:8px 0;font-weight:600;cursor:pointer}
@@ -60,7 +68,9 @@ dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border
 #toast button{background:none;color:#fff;border-color:#fff}
 @media(max-width:600px){header{padding-block:10px}h1{font-size:23px}nav button{font-size:16px}nav small{font-size:13px}.mail{padding:12px}}
 </style></head><body>
-<header><div><h1>إيميل حادث سيارة</h1><p class="by" lang="en"><bdi>Designed by Emad Selim</bdi></p></div><button id="reset">حادث جديد</button></header>
+<header><div><h1 id="h1">إيميل حادث سيارة</h1><p class="by" lang="en"><bdi>Designed by Emad Selim</bdi></p></div><button id="reset">حادث جديد</button></header>
+<div class="secs" role="group" aria-label="نوع الإيميل"><button data-sec="accident" aria-pressed="true">حادث سيارة</button><button data-sec="debt" aria-pressed="false">إغلاق عقد مديونية</button></div>
+<div id="accident">
 <nav id="steps" aria-label="الخطوات"><button data-go="1">1. البيانات<small></small></button><button data-go="2">2. الصور<small></small></button><button data-go="3">3. النسخ<small></small></button></nav>
 <main>
 <div class="plate" id="plateBox" role="status" hidden></div>
@@ -83,6 +93,8 @@ dialog{width:min(860px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border
 <div class="mail" id="mail"></div></section>
 </main>
 <div class="bar"><div><button id="prev">السابق</button><button class="main" id="next">التالي</button></div></div>
+</div>
+<div id="debt" hidden></div>
 <dialog id="crop" aria-labelledby="cropT"><h2 id="cropT">قص الصورة</h2><p class="note">اسحب النقاط الأربع إلى زوايا البطاقة. ما خارج الإطار يُحذف.</p>
 <div id="stage"><img id="cropI" alt="الصورة الأصلية" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path/><polygon/></svg></div>
 <div class="acts"><button class="main" id="cropOk">قص</button><button id="cropR">تدوير</button><button id="cropAll">الصورة كاملة</button><button id="cropNo">إلغاء</button></div></dialog>
@@ -130,7 +142,7 @@ function draw(){
  const m=F.filter(f=>!val(f[0])),d=C.filter(c=>!files.some(f=>f.c===c[0])),n=files.length;
  lack=[...m.map(f=>`<button data-field="${f[0]}">${f[1]}</button>`),...d.map(c=>`<button data-doc="${c[0]}">${c[1]}</button>`)].join('');
  $('miss').innerHTML=lack&&'<b>ناقص، اضغط على أي بند لإكماله:</b><br>'+lack;
- const say=(i,t,ok)=>{const e=document.querySelector(`nav [data-go="${i}"] small`);e.textContent=t;e.className=ok?'done':''};
+ const say=(i,t,ok)=>{const e=document.querySelector(`#steps [data-go="${i}"] small`);e.textContent=t;e.className=ok?'done':''};
  say(1,m.length?`${F.length-m.length} من ${F.length}`:'مكتملة',!m.length);say(2,d.length?`${C.length-d.length} من ${C.length}`:'مكتملة',!d.length);say(3,m.length+d.length?'يوجد نواقص':'جاهز',!(m.length+d.length));
  plateView();
 }
@@ -145,16 +157,16 @@ async function saveAll(){const A=named();let n=0;
   n++}toast(`تم تنزيل ${n} من المرفقات. أرفقها بالإيميل قبل الإرسال.`)}
  catch{toast(window.claude&&!saver?NOSAVE:`نزل ${n} من ${A.length}. اضغط تنزيل المرفقات مرة ثانية.`)}}
 // One PDF of every document: each A4 page is drawn on a canvas, so Arabic labels need no embedded font.
-async function pages(){const W=1654,H=2339,M=90,out=[];let v=null,x,used=0,kind='';
+async function pages(list){const W=1654,H=2339,M=90,out=[];let v=null,x,used=0,kind='';
  const flush=()=>{if(v)out.push(blob(v.toDataURL('image/jpeg',.86)));v=null};
- for(const f of C.flatMap(c=>files.filter(f=>f.c===c[0]&&f.w))){
-  const full=f.doc||f.c==='report',k=full?'full':f.card?'card':'photo';if(!v||full||k!==kind||used===2){flush();v=document.createElement('canvas');v.width=W;v.height=H;x=v.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);used=0}
+ for(const f of list){
+  const full=f.full,k=full?'full':f.card?'card':'photo';if(!v||full||k!==kind||used===2){flush();v=document.createElement('canvas');v.width=W;v.height=H;x=v.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);used=0}
   const im=new Image;im.src=f.src;await im.decode();
   const top=M+used*(H-2*M)/2,room=(full?H-2*M:(H-2*M)/2)-110,z=Math.min((W-2*M)/f.w,room/f.h,f.card?1.2:2),w=f.w*z,h=f.h*z;
-  x.fillStyle='#1f7a3f';x.font='bold 40px Cairo,Tahoma,Arial,sans-serif';x.direction='rtl';x.textAlign='right';x.textBaseline='top';x.fillText(C.find(c=>c[0]===f.c)[1],W-M,top);
+  x.fillStyle='#1f7a3f';x.font='bold 40px Cairo,Tahoma,Arial,sans-serif';x.direction='rtl';x.textAlign='right';x.textBaseline='top';x.fillText(f.label,W-M,top);
   x.imageSmoothingQuality='high';x.drawImage(im,(W-w)/2,top+75,w,h);used++;kind=k}
  flush();return {out,W,H}}
-async function makePdf(){const {out,W,H}=await pages(),enc=new TextEncoder,parts=[],at=[];let n=0;
+async function makePdf(list){const {out,W,H}=await pages(list),enc=new TextEncoder,parts=[],at=[];let n=0;
  const put=b=>{const u=typeof b==='string'?enc.encode(b):b;parts.push(u);n+=u.length},obj=(i,t)=>{at[i]=n;put(`${i} 0 obj\n${t}\nendobj\n`)};
  put('%PDF-1.4\n%\u00e2\u00e3\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,`<</Type/Pages/Count ${out.length}/Kids[${out.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`);
  for(let i=0;i<out.length;i++){const a=3+i*3,d=new Uint8Array(await out[i].arrayBuffer()),c='q 595.28 0 0 841.89 0 0 cm /I Do Q';
@@ -163,16 +175,18 @@ async function makePdf(){const {out,W,H}=await pages(),enc=new TextEncoder,parts
  const x=n,t=at.length;put(`xref\n0 ${t}\n0000000000 65535 f \n`+at.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${t}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
  return new Blob(parts,{type:'application/pdf'})}
 async function savePdf(){const b=$('savePdf'),t=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent='جارٍ تجهيز PDF...';
- try{const d=await makePdf(),mb=d.size/1048576;await save(['مرفقات حادث',val('plate'),val('contract')].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g,'')+'.pdf',d);
+ try{const d=await makePdf(C.flatMap(([k,label])=>files.filter(f=>f.c===k&&f.w).map(f=>({...f,label,full:f.doc||k==='report'})))),mb=d.size/1048576;await save(['مرفقات حادث',val('plate'),val('contract')].filter(Boolean).join(' ').replace(/[\\/:*?"<>|]/g,'')+'.pdf',d);
   toast(mb>20?`تم التنزيل، لكن حجم الملف ${mb.toFixed(0)} ميجا وقد يرفضه الإيميل. احذف بعض الصور ثم أعد التنزيل.`:'تم تنزيل ملف PDF. أرفقه بالإيميل قبل الإرسال.')}
  catch{toast(window.claude&&!saver?NOSAVE:'لم يكتمل تنزيل PDF. اضغط الزر مرة ثانية.')}finally{b.disabled=false;b.textContent=t}}
 // Ask before finishing with gaps or a plate that does not match; the person can still go on.
 function guard(label,fn){const bad=$('plateBox').classList.contains('bad')&&!$('plateBox').hidden;if(!lack&&!bad)return fn();
- $('warnL').innerHTML=(bad?'<p><b>رقم اللوحة مختلف عن الصور. راجعه قبل الإرسال.</b></p>':'')+(lack&&'<p>اضغط على أي بند لإكماله:</p>'+lack);$('warnT').textContent=lack?'يوجد نواقص':'راجع رقم اللوحة';$('warnGo').textContent=label;after=fn;$('warn').showModal()}
+ ask({title:lack?'يوجد نواقص':'راجع رقم اللوحة',html:(bad?'<p><b>رقم اللوحة مختلف عن الصور. راجعه قبل الإرسال.</b></p>':'')+(lack&&'<p>اضغط على أي بند لإكماله:</p>'+lack),label,go:fn,
+  back(){const b=$('miss').querySelector('button');if(b)b.click();else{go(1);$('plate').focus()}}})}
+function ask(o){after=o;$('warnL').innerHTML=o.html;$('warnT').textContent=o.title;$('warnGo').textContent=o.label;$('warn').showModal()}
 const LABEL={copyS:'نسخ العنوان',copyB:'نسخ الإيميل بالصور'};
 function copied(id,ok){const b=$(id);b.textContent=ok?'✓ تم '+LABEL[id]:LABEL[id];b.classList.toggle('ok',ok)}
 function go(n,focus=true){if(n!==step&&!$('toast').querySelector('button'))$('toast').hidden=true;step=n;for(const s of document.querySelectorAll('[data-step]'))s.hidden=s.dataset.step!=n;
- for(const b of document.querySelectorAll('nav button'))b.dataset.go==n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');
+ for(const b of document.querySelectorAll('#steps button'))b.dataset.go==n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current');
  $('prev').hidden=n===1;$('next').hidden=n===3;$('next').textContent=n===1?'التالي: الصور':'التالي: نسخ الإيميل';draw();
  if(focus){scrollTo(0,0);document.querySelector(`[data-step="${n}"] h2`).focus({preventScroll:true})}}
 function thumbs(){for(const s of document.querySelectorAll('.slot')){s.classList.toggle('has',files.some(f=>f.c===s.dataset.c));s.querySelector('.thumbs').innerHTML=files.filter(f=>f.c===s.dataset.c).map(f=>`<figure><img src="${f.src}" alt=""><span class="read" data-read="${f.id}"></span>${f.miss?'<span class="read bad">لم تُقص</span>':''}<button data-crop="${f.id}">تعديل القص</button><button data-copy="${f.id}">نسخ الصورة</button><button data-del="${f.id}">حذف</button></figure>`).join('')}draw()}
@@ -340,11 +354,11 @@ function copyMail(){const w=$('plateBox').classList.contains('bad')&&!$('plateBo
 $('auto').onclick=()=>{own=false;draw()};
 $('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.go)};
 $('saveAll').onclick=()=>guard('تنزيل رغم النقص',saveAll);$('savePdf').onclick=()=>guard('تنزيل رغم النقص',savePdf);
-$('warnGo').onclick=()=>{$('warn').close();after?.()};$('warnBack').onclick=()=>{$('warn').close();const b=$('miss').querySelector('button');if(b)b.click();else{go(1);$('plate').focus()}};
+$('warnGo').onclick=()=>{$('warn').close();after.go()};$('warnBack').onclick=()=>{$('warn').close();after.back()};
 $('prev').onclick=()=>go(step-1);$('next').onclick=()=>go(step+1);
 $('miss').onclick=$('warnL').onclick=e=>{const d=e.target.dataset;if(d.field||d.doc)$('warn').close();if(d.field){go(1);$(d.field).focus()}if(d.doc){go(2);const f=$('file-'+d.doc);last=d.doc;f.focus();f.closest('.slot').scrollIntoView({block:'center'})}};
 $('fields').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const i=F.findIndex(f=>f[0]===e.target.id);$(F[i+1]?.[0]||'notes').focus()};
-document.addEventListener('input',e=>{const k=e.target.id;if(/file|radio/.test(e.target.type))return;if(k==='subject')own=true;
+document.addEventListener('input',e=>{if(e.target.closest('#debt'))return;const k=e.target.id;if(/file|radio/.test(e.target.type))return;if(k==='subject')own=true;
  if(k in fixed)try{localStorage.setItem('accident-fixed',JSON.stringify(Object.fromEntries(Object.keys(fixed).map(x=>[x,$(x).value]))))}catch{}
  draw()});
 $('slots').addEventListener('change',e=>{const c=e.target.closest('.slot').dataset.c;
@@ -357,12 +371,18 @@ $('slots').addEventListener('click',async e=>{const s=e.target.closest('.slot');
   const png=(async()=>{const im=new Image;im.src=f.src;await im.decode();const v=document.createElement('canvas');v.width=f.w;v.height=f.h;v.getContext('2d').drawImage(im,0,0);return new Promise(y=>v.toBlob(y,'image/png'))})();
   await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast('تم نسخ الصورة')}catch{toast('المتصفح منع نسخ الصورة. اضغط عليها بالزر الأيمن ثم اختر نسخ الصورة.')}}});
 for(const s of document.querySelectorAll('.slot')){s.ondragover=e=>{e.preventDefault();s.classList.add('over')};s.ondragleave=()=>s.classList.remove('over');s.ondrop=e=>{e.preventDefault();s.classList.remove('over');add(e.dataTransfer.files,s.dataset.c)}}
-document.addEventListener('paste',e=>{const l=e.clipboardData.files;if(l.length){e.preventDefault();if(step!==2)go(2);add(l,last)}});
-const state=()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,step,subject:$('subject').value});
-const load=d=>{if(!d?.v)return;for(const k of texts)$(k).value=d.v[k]??'';own=!!d.own;if(own)$('subject').value=d.subject;go(d.step||step,false)};
-$('reset').onclick=()=>{const s=state(),f=files;for(const k of texts)$(k).value='';own=false;files=[];thumbs();go(1);$('contract').focus();toast('تم مسح بيانات الحادث','تراجع',()=>{files=f;load(s);thumbs()})};
+document.addEventListener('paste',e=>{const l=e.clipboardData.files;if(l.length){e.preventDefault();if(kit.section==='debt')return kit.debt?.add(l);if(step!==2)go(2);add(l,last)}});
+// Shared tools for the other sections, which live in their own files (debt.js).
+const kit=window.kit={section:'accident',$,esc,toast,copy,save,ask,blob,pic,trim,pdfLib,script,makePdf,sample:()=>sample,ready:()=>ready,noSave:()=>window.claude&&!saver?NOSAVE:'',
+ show(n){if(n!=='debt')n='accident';kit.section=n;for(const k of ['accident','debt'])$(k).hidden=k!==n;for(const b of document.querySelectorAll('[data-sec]'))b.setAttribute('aria-pressed',b.dataset.sec===n);
+  $('h1').textContent=n==='debt'?'إيميل إغلاق عقد مديونية':'إيميل حادث سيارة';$('reset').textContent=n==='debt'?'إغلاق جديد':'حادث جديد'}};
+for(const b of document.querySelectorAll('[data-sec]'))b.onclick=()=>{kit.show(b.dataset.sec);try{history.replaceState(null,'','#'+b.dataset.sec)}catch{}scrollTo(0,0)};
+addEventListener('hashchange',()=>kit.show(location.hash.slice(1)));if(location.hash==='#debt')kit.show('debt');
+const state=()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,step,subject:$('subject').value,section:kit.section,debt:kit.debt?.state()});
+const load=d=>{if(!d?.v)return;if(d.section)setTimeout(()=>{kit.debt?.load(d.debt);kit.show(d.section)});for(const k of texts)$(k).value=d.v[k]??'';own=!!d.own;if(own)$('subject').value=d.subject;go(d.step||step,false)};
+$('reset').onclick=()=>{if(kit.section==='debt')return kit.debt?.reset();const s=state(),f=files;for(const k of texts)$(k).value='';own=false;files=[];thumbs();go(1);$('contract').focus();toast('تم مسح بيانات الحادث','تراجع',()=>{files=f;load(s);thumbs()})};
 
 const hot=window.claude?.hot;hot?.snapshot?.(state);hot?.ready?.(load);
 go(step,false);
 }
-</script></body></html>
+</script><script src="debt.js"></script></body></html>
