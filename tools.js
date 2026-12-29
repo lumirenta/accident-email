@@ -3,16 +3,16 @@
 const {$,esc,toast}=kit,A=kit.apps;
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // ---- Sending
-const people=read('mail-people',{});
+const people=read('mail-people',{}),auto=!window.claude&&!!window.googleClient;
 const split=t=>String(t||'').split(/[\s,;،؛]+/).filter(Boolean),good=e=>/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(e);
 for(const s of ['accident','debt']){people[s]??={to:'',cc:''};
  $('send-'+s).innerHTML=`<h2 tabindex="-1">أرسل الإيميل</h2><div class="stack"><label>إيميل الشخص الأساسي<input id="to-${s}" dir="ltr" inputmode="email" autocomplete="off" placeholder="name@company.com"></label><label>نسخة إلى CC (اختياري)<input id="cc-${s}" dir="ltr" inputmode="email" autocomplete="off"></label></div>
 <p class="note" id="mailNote-${s}" role="status"></p>
-<button class="main big" id="open-${s}" style="margin-top:14px">نسخ الإيميل وفتح Gmail</button>
-<p class="note">تفتح في Gmail رسالة فيها المستلم والعنوان. اضغط داخلها ثم Ctrl+V ليظهر الجدول والصور، ثم اضغط إرسال. <a id="link-${s}" target="_blank" rel="noopener noreferrer" hidden>لم تفتح الرسالة؟ اضغط هنا</a></p>
+<button class="main big" id="open-${s}" style="margin-top:14px">${auto?'فتح الإيميل كاملًا في Gmail':'نسخ الإيميل وفتح Gmail'}</button>
+<p class="note">${auto?'تفتح الرسالة في Gmail وفيها المستلم والعنوان والجدول والصور والمرفقات. راجعها ثم اضغط إرسال. أول مرة يطلب Google موافقتك.':'تفتح في Gmail رسالة فيها المستلم والعنوان. اضغط داخلها ثم Ctrl+V ليظهر الجدول والصور، ثم اضغط إرسال.'} <a id="link-${s}" target="_blank" rel="noopener noreferrer" hidden>لم تفتح الرسالة؟ اضغط هنا</a></p>
 <div class="plate" id="rem-${s}" hidden><p></p></div>`;
  for(const f of ['to','cc']){const i=$(f+'-'+s);i.value=people[s][f];i.oninput=()=>{people[s][f]=i.value.trim();write('mail-people',people);refresh(s)}}
- $('open-'+s).onclick=()=>ready(s,'إرسال رغم النقص',()=>{const ok=kit.copy(A[s].plain(),A[s].html()),l=$('link-'+s);l.href=address(s);l.hidden=false;
+ $('open-'+s).onclick=()=>ready(s,auto?'فتح رغم النقص':'إرسال رغم النقص',()=>{if(auto)return compose(s);const ok=kit.copy(A[s].plain(),A[s].html()),l=$('link-'+s);l.href=address(s);l.hidden=false;
   const a=document.createElement('a');a.href=l.href;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
   toast(ok?'تم نسخ الإيميل. الصقه في الرسالة بـ Ctrl+V.':'فتحت الرسالة، لكن النسخ لم يتم. انسخ الإيميل من خطوة النسخ.','حفظ في السجل',()=>keep(s))});}
 const bad=s=>[...split(people[s].to),...split(people[s].cc)].filter(e=>!good(e));
@@ -21,7 +21,29 @@ function address(s){const to=split(people[s].to),cc=split(people[s].cc),q=encode
  return `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to.join(','))}${cc.length?`&cc=${q(cc.join(','))}`:''}&su=${q(A[s].subject())}`}
 function refresh(s){const b=bad(s),n=split(people[s].to).length;$('link-'+s).hidden=true;
  $('mailNote-'+s).textContent=b.length?'راجع كتابة: '+b.join('، '):n?'محفوظ على هذا المتصفح، ويظهر كل مرة. تقدر تعدله في أي وقت.':'اكتبه مرة واحدة وينحفظ. لأكثر من شخص افصل بينهم بفاصلة.';
- const F=[...new Set(A[s].attachments().map(f=>f.name))];$('rem-'+s).hidden=!F.length;$('rem-'+s).firstChild.textContent='أرفق هذه الملفات بالرسالة بنفسك: '+F.join('، ')}
+ const F=[...new Set(A[s].attachments().map(f=>f.name))];$('rem-'+s).hidden=auto||!F.length;$('rem-'+s).firstChild.textContent='أرفق هذه الملفات بالرسالة بنفسك: '+F.join('، ')}
+
+// With a Google client id the whole message becomes a draft in the person's own Gmail and opens there, ready to send.
+// gmail.html is the new tab: it brings Google's answer back to this page, waits, then moves on to the draft.
+let pass=null,job=null;const line=auto&&new BroadcastChannel('gmail-send'),API='https://gmail.googleapis.com/';
+function compose(s){const id=crypto.randomUUID(),page=new URL('gmail.html',location.href.split(/[?#]/)[0]).href;job={id,s};
+ const live=pass&&pass.until>Date.now(),w=open(live?`${page}#state=${id}`:'https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:window.googleClient,redirect_uri:page,response_type:'token',scope:'https://www.googleapis.com/auth/gmail.compose',state:id}),'_blank');
+ if(!w){job=null;return toast('المتصفح منع فتح النافذة. اسمح بالنوافذ المنبثقة لهذه الصفحة ثم اضغط مرة ثانية.')}if(live)draft(job)}
+const tell=j=>{if(j.url||j.error)line.postMessage({to:j.id,url:j.url,error:j.error})};
+if(auto)line.onmessage=({data:m})=>{const j=job;if(!j||m?.from!==j.id)return;if(m.error){j.error=m.error==='access_denied'?'لم تتم الموافقة في Google.':'لم يكتمل الدخول إلى Google.';toast(j.error);return tell(j)}
+ if(m.token&&!j.busy){pass={token:m.token,until:Date.now()+Math.max(0,(+m.seconds||0)-120)*1000};draft(j)}else tell(j)};
+async function draft(j){j.busy=true;const headers={Authorization:'Bearer '+pass.token},ask=async(u,o)=>{const r=await fetch(API+u,{...o,headers:{...headers,...o?.headers}});if(!r.ok)throw r.status;return r.json()};
+ try{const made=await ask('upload/gmail/v1/users/me/drafts?uploadType=media',{method:'POST',headers:{'Content-Type':'message/rfc822'},body:await eml(j.s)});let who='0';try{who=(await ask('gmail/v1/users/me/profile')).emailAddress||who}catch{}
+  j.url=`https://mail.google.com/mail/u/${encodeURIComponent(who)}/#drafts?compose=${encodeURIComponent(made.message.id)}`;const l=$('link-'+j.s);l.href=j.url;l.hidden=false;toast('الرسالة جاهزة في Gmail، ومحفوظة في المسودات.','حفظ في السجل',()=>keep(j.s))}
+ catch(e){console.warn(e);if(e===401)pass=null;j.error=e===403?'رفض Google إنشاء الرسالة. تأكد من تفعيل Gmail API ومن الموافقة على الصلاحية.':e===413?'حجم المرفقات أكبر من المسموح في Gmail.':'لم تُنشأ الرسالة. جرّب مرة ثانية.';toast(j.error)}tell(j)}
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},lines=t=>t.replace(/.{76}/g,'$&\r\n'),utf=t=>new TextEncoder().encode(t);
+function word(t){const out=[];let c='';for(const ch of t){if(utf(c+ch).length>42){out.push(c);c=''}c+=ch}out.push(c);return out.map(x=>`=?UTF-8?B?${b64(utf(x))}?=`).join('\r\n ')}
+async function eml(s){const a='mix'+crypto.randomUUID(),r='rel'+crypto.randomUUID(),I=[];
+ const html=A[s].html().replace(/src="data:(image\/(?:jpeg|png));base64,([^"]+)"/g,(_,t,d)=>{I.push([t,d]);return `src="cid:pic${I.length}@mail"`}),to=split(people[s].to).join(', '),cc=split(people[s].cc).join(', '),P=[];
+ P.push(`To: ${to}\r\n${cc?`Cc: ${cc}\r\n`:''}Subject: ${word(A[s].subject().replace(/[\r\n]+/g,' '))}\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${a}"\r\n\r\n--${a}\r\nContent-Type: multipart/related; boundary="${r}"\r\n\r\n--${r}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(b64(utf(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"></head><body dir="rtl">${html}</body></html>`)))}\r\n`);
+ I.forEach(([t,d],i)=>P.push(`--${r}\r\nContent-Type: ${t}\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <pic${i+1}@mail>\r\nContent-Disposition: inline; filename="pic${i+1}.${t.slice(6)}"\r\n\r\n${lines(d)}\r\n`));P.push(`--${r}--\r\n`);
+ for(const f of A[s].attachments()){const u=new Uint8Array(await f.blob.arrayBuffer()),n=encodeURIComponent(f.name).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16));P.push(`--${a}\r\nContent-Type: ${/^[\w.+-]+\/[\w.+-]+$/.test(f.blob.type)?f.blob.type:'application/octet-stream'}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename*=UTF-8''${n}\r\n\r\n${lines(b64(u))}\r\n`)}
+ P.push(`--${a}--\r\n`);return new Blob(P,{type:'message/rfc822'})}
 
 // ---- The log: IndexedDB, so pictures and files are kept too
 let base;const db=()=>base??=new Promise((y,n)=>{const r=indexedDB.open('accident-email',1);r.onupgradeneeded=()=>r.result.createObjectStore('log',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)}).catch(e=>{base=null;throw e});

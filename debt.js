@@ -40,10 +40,12 @@ const FIX={greet:'الأستاذ / احمد هجرس   المحترم',intro:'ا
 $('debt').innerHTML=`<nav id="dSteps" aria-label="الخطوات"><button data-dgo="1">1. الملفات<small></small></button><button data-dgo="2">2. الجدول<small></small></button><button data-dgo="3">3. النسخ<small></small></button><button data-dgo="4">4. الإرسال<small></small></button></nav>
 <main>
 <section data-dstep="1"><h2 tabindex="-1">ارفع ملفات العقد</h2>
-<div class="drop" id="dDrop"><label class="pick">اختر صورة أو PDF أو Excel، أو اسحبها هنا<input type="file" id="dFile" multiple accept="image/*,application/pdf,.xlsx,.xls,.csv" aria-label="ملفات العقد"></label><div class="thumbs" id="dThumbs"></div></div>
+<div class="drop" id="dDrop"><label class="pick">ملفات يقين: صورة أو PDF أو Excel<input type="file" id="dFile" multiple accept="image/*,application/pdf,.xlsx,.xls,.csv" aria-label="ملفات العقد"></label></div>
+<div class="drop" id="tDrop" style="margin-top:14px"><label class="pick">صورة عقد تأجير: يؤخذ منها المدفوع والمتبقي فقط<input type="file" id="tFile" multiple accept="image/*,application/pdf,.xlsx,.xls,.csv" aria-label="ملف تأجير"></label></div>
+<div class="thumbs" id="dThumbs"></div>
 <div class="plate" id="dStatus" role="status" style="margin-top:14px" hidden></div>
 <p class="note" id="dPriv" style="margin-top:14px"></p></section>
-<section data-dstep="2" hidden><h2 tabindex="-1">راجع الجدول وعدّله</h2><p class="note">الخانة المظللة ناقصة، وعلامة «راجع» تعني أن القراءة غير مؤكدة. مبالغ تأجير تكتبها بنفسك.</p>
+<section data-dstep="2" hidden><h2 tabindex="-1">راجع الجدول وعدّله</h2><p class="note">الخانة المظللة ناقصة، وعلامة «راجع» تعني أن القراءة غير مؤكدة. مبالغ تأجير تأتي من صورة تأجير، أو تكتبها بنفسك.</p>
 <div id="dChecks"></div>
 <div class="form2" id="dRows"></div>
 <div class="acts"><button id="dAdd">إضافة بند</button><button id="dBack" hidden>إرجاع البنود المحذوفة</button></div>
@@ -194,7 +196,7 @@ async function open(f){// -> {items: pictures to show, lines: text already in th
 async function askClaude(items,lines){const S=kit.sample(),lim=await S.limits(),pics=items.filter(i=>i.src),images=lim.images?pics.slice(0,lim.images.maxCount).map(i=>kit.blob(i.src)):[];
  if(pics.length&&!images.length&&!lines.length)throw {code:'images_unavailable'};
  const text=lines.map(l=>l.map(c=>c.t).join(' | ')).join('\n').slice(0,20000);
- const a=await S.json(`These are the pages and/or text of one file about a Saudi car rental contract that is being closed with money still owed, usually a screen or print of the rental system "Yaqeen" (يقين). Copy the values you can read into the keys below.
+ const a=await S.json(`These are the pages and/or text of one file about a Saudi car rental contract that is being closed with money still owed, usually a screen or print of the rental system "Yaqeen" (يقين), or of the government Tajeer contract (تأجير). Copy the values you can read into the keys below.
 Keys:
 ${F.filter(f=>!MANUAL.includes(f[0])&&!['yContract','pickup'].includes(f[0])).map(f=>`${f[0]}: ${f[1]} (${f[3]})`).join('\n')}
 notes: remarks written in the file, in its own words
@@ -219,9 +221,11 @@ async function read(name,items,lines){let why='';
  else if(!OCR&&pics.length&&!lines.length)why=why||'قراءة الصور هنا تحتاج تسجيل الدخول بحساب Claude.';
  return {got,low,why}}
 function status(t){note=t;const b=$('dStatus');b.hidden=!t;b.textContent=t}
-async function add(list){list=[...list];if(!list.length)return;if(step!==1)go(1);busy++;const turn=redo;let n=0;const bad=[],why=new Set;
+// The Tajeer contract prints its own total, paid and remaining: only the last two are taken, into the Tajeer cells.
+const tajeer=r=>{const n=k=>num(r.got[k]),ok=!isNaN(n('total')-n('paid')-n('left'))&&Math.abs(n('total')-n('paid')-n('left'))<.011,out={},low=[];for(const [a,b] of [['paid','tPaid'],['left','tLeft']])if(r.got[a]){out[b]=r.got[a];if(!ok||r.low.includes(a))low.push(b)}return {...r,got:out,low}};
+async function add(list,taj){list=[...list];if(!list.length)return;if(step!==1)go(1);busy++;const turn=redo;let n=0;const bad=[],why=new Set;
  for(const f of list){try{status(`جارٍ قراءة ${f.name}`);const {items,lines}=await open(f);if(turn!==redo)break;files.push(...items.map((i,j)=>({...i,id:nid++,name:f.name,page:items.length>1?j+1:0,mode:i.kind==='xls'?'att':'in',file:isX(f)||isP(f)?f:undefined})));thumbs();
-   const r=await read(f.name,items,lines);if(turn!==redo)break;if(r.why)why.add(r.why);n+=fill(r.got,f.name,r.low)}catch(e){console.warn(e);bad.push(f.name)}}
+   let r=await read(f.name,items,lines);if(taj)r=tajeer(r);if(turn!==redo)break;if(r.why)why.add(r.why);n+=fill(r.got,f.name,r.low)}catch(e){console.warn(e);bad.push(f.name)}}
  busy--;if(turn!==redo)return;
  const filled=rows.filter(r=>r.kind&&r.v).length,total=rows.filter(r=>r.kind).length;
  status([n?`تمت قراءة ${n} من البيانات. الجدول الآن فيه ${filled} من ${total}. اضغط التالي لمراجعته.`:'لم أجد بيانات واضحة في الملف. اضغط التالي واكتبها في الجدول.',...why,bad.length?`تعذر فتح أو قراءة: ${bad.join('، ')}.`:''].filter(Boolean).join(' '));draw()}
@@ -237,7 +241,7 @@ function fill(got,name,low=[]){let n=0;for(const k of ['contract','yContract'])i
   const r=row(k);if(!r)continue;n++;if(!r.v||r.auto){r.v=v;r.src=name;r.auto=false;r.low=low.includes(k)}else if(fold(clean(r.v))!==fold(clean(v)))r.alt={v,src:name}}
  derive();table();return n}
 
-const hint=(r,i)=>r.low?'راجع: القراءة غير مؤكدة':['contract','yContract'].includes(r.k)&&r.v&&!isContract(r.v)?'يبدأ بحرف A وبعده 10 أرقام':r.auto?r.why:r.src?`من ${r.src}`:MANUAL.includes(r.k)?'يُكتب يدويًا':'';
+const hint=(r,i)=>r.low?'راجع: القراءة غير مؤكدة':['contract','yContract'].includes(r.k)&&r.v&&!isContract(r.v)?'يبدأ بحرف A وبعده 10 أرقام':r.auto?r.why:r.src?`من ${r.src}`:MANUAL.includes(r.k)?'من صورة تأجير أو يدويًا':'';
 function table(){derive();$('dRows').innerHTML=Object.entries(GROUPS).map(([g,title])=>{const R=rows.map((r,i)=>[r,i]).filter(([r])=>r.g===g);if(!R.length)return '';
  return `<fieldset class="g-${g}">${title?`<legend>${title}</legend>`:''}${R.map(([r,i])=>`<div class="cell k-${r.k||'x'}" data-r="${i}">${r.k?`<label for="d-${r.k}">${esc(r.label)}</label>`:`<input class="name" id="dl${r.id}" data-l="${i}" value="${esc(r.label)}" placeholder="اسم البند" aria-label="اسم البند">`}<button class="del" data-x="${i}" aria-label="حذف ${esc(r.label)}">✕</button><input id="d-${r.k||r.id}" data-v="${i}" value="${esc(r.v)}" dir="auto" autocomplete="off" enterkeyhint="next" aria-label="${esc(r.label||'القيمة')}"${LISTS[r.k]?` list="dl-${r.k}"`:''}${['sum'].includes(g)||r.kind==='num'?' inputmode="decimal"':''}><small id="n-${r.k||r.id}" class="${r.low?'low':''}">${esc(hint(r))}</small>${r.alt?`<small class="alt">في ${esc(r.alt.src)}: <bdi>${esc(r.alt.v)}</bdi> <button data-alt="${i}">اعتماد</button></small>`:''}</div>`).join('')}</fieldset>`}).join('');$('dBack').hidden=!gone.length;draw()}
 function thumbs(){$('dThumbs').innerHTML=files.map(f=>`<figure>${f.src?`<img src="${f.src}" alt="">`:''}<span class="read"><bdi>${esc(f.name)}</bdi>${f.page?` (${f.page})`:''}</span>${f.src?`<button data-dm="${f.id}">${f.mode==='in'?'داخل الإيميل':'مرفق'}</button>`:'<span>مرفق</span>'}<button data-dd="${f.id}">حذف</button></figure>`).join('');draw()}
@@ -278,7 +282,8 @@ const guard=(label,fn)=>lack||warn?kit.ask({title:lack?'يوجد نواقص':'ر
 
 $('dPriv').textContent=OCR?'الملفات تُقرأ داخل متصفحك ولا تُرسل لأي مكان.':'الملفات التي ترفعها هنا تُرسل إلى Claude لقراءة البيانات، وفيها اسم العميل ورقم العقد.';
 $('dFile').onchange=e=>{const l=[...e.target.files];e.target.value='';add(l)};
-const D=$('dDrop');D.ondragover=e=>{e.preventDefault();D.classList.add('over')};D.ondragleave=()=>D.classList.remove('over');D.ondrop=e=>{e.preventDefault();D.classList.remove('over');add(e.dataTransfer.files)};
+$('tFile').onchange=e=>{const l=[...e.target.files];e.target.value='';add(l,true)};
+for(const [id,taj] of [['dDrop',false],['tDrop',true]]){const D=$(id);D.ondragover=e=>{e.preventDefault();D.classList.add('over')};D.ondragleave=()=>D.classList.remove('over');D.ondrop=e=>{e.preventDefault();D.classList.remove('over');add(e.dataTransfer.files,taj)}}
 $('dThumbs').onclick=e=>{const d=e.target.dataset;if(d.dd){files=files.filter(f=>f.id!=d.dd);thumbs()}if(d.dm){const f=files.find(f=>f.id==d.dm);f.mode=f.mode==='in'?'att':'in';thumbs()}};
 $('dRows').oninput=e=>{const d=e.target.dataset;if(d.v){const r=rows[d.v];r.v=e.target.value;r.own=!!r.v;r.auto=r.low=false;r.src='';const s=$('n-'+(r.k||r.id));s.textContent=hint(r);s.className=''}if(d.l)rows[d.l].label=e.target.value;draw()};
 $('dRows').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing||e.target.tagName!=='INPUT')return;e.preventDefault();const a=[...$('dRows').querySelectorAll('input[data-v]')];(a[a.indexOf(e.target)+1]||$('dNotes')).focus()};
