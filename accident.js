@@ -19,11 +19,10 @@ const val=k=>$(k).value.trim();
 
 function toast(t,act,fn){clearTimeout(timer);const b=$('toast');b.textContent=t;if(act){const x=document.createElement('button');x.textContent=act;x.onclick=()=>{b.hidden=true;fn()};b.append(x)}b.hidden=false;timer=setTimeout(()=>b.hidden=true,act?9000:4500)}
 function subject(){return ['حادث',val('car'),val('plate'),val('contract')&&'عقد:'+val('contract')].filter(Boolean).join(' ')}
-// Its own look: charcoal and amber with a hazard-tape rule.
-function body(){const T={dark:'#23272d',band:'#4a515b',line:'#858d97',ink:'#1b1f24',soft:'#4d555f',faint:'#c3c9d0',pale:'#f4f4f1'},nl=s=>esc(s).replace(/\n/g,'<br>'),row=k=>({label:F.find(f=>f[0]===k)[1],v:val(k)});
- const tape=Array.from({length:22},(_,i)=>['30',i%2?'#23272d':'#f5b301',9]);
- let h=layout.p(`<b>${nl(val('greet'))}</b>`,'0 0 12px')+layout.p(nl(val('intro')),'0 0 18px')+layout.build({theme:T,title:'بلاغ حادث سيارة',head:[row('car'),row('contract')],rule:tape,
-  strip:[row('plate'),row('number'),{...row('fault'),bg:'#f5b301',ink:'#23272d',soft:'#3d3000'}],
+// The company identity, airy: light section titles with a lime rule.
+function body(){const nl=s=>esc(s).replace(/\n/g,'<br>'),row=k=>({label:F.find(f=>f[0]===k)[1],v:val(k)});
+ let h=layout.p(`<b>${nl(val('greet'))}</b>`,'0 0 12px')+layout.p(nl(val('intro')),'0 0 18px')+layout.build({title:'بلاغ حادث سيارة',airy:true,
+  strips:[['plate','car','contract'].map(row),['number','fault'].map(row)],
   blocks:[{title:'بيانات العميل',rows:['client','phone','driver'].map(row)},{title:'بيانات الحادث',rows:['place','insurance'].map(row)}],notes:val('notes')});
  const names=C.filter(c=>att().some(f=>f.c===c[0])).map(c=>c[1]);if(names.length)h+=layout.p(`<b>المرفقات:</b> ${names.join('، ')}`,'16px 0 8px');
  for(const [k,l] of C)h+=layout.pics(l,files.filter(f=>f.c===k&&f.w&&mode[k]!=='att').map(f=>({...f,width:f.card?420:f.doc?Math.min(layout.W,f.w):Math.min(layout.W,f.w,Math.round(600*f.w/f.h))})));
@@ -60,7 +59,7 @@ async function pages(list){const W=1654,H=2339,M=90,out=[];let v=null,x,used=0,k
   const full=f.full,k=full?'full':f.card?'card':'photo';if(!v||full||k!==kind||used===2){flush();v=document.createElement('canvas');v.width=W;v.height=H;x=v.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);used=0}
   const im=new Image;im.src=f.src;await im.decode();
   const top=M+used*(H-2*M)/2,room=(full?H-2*M:(H-2*M)/2)-110,z=Math.min((W-2*M)/f.w,room/f.h,f.card?1.2:2),w=f.w*z,h=f.h*z;
-  x.fillStyle='#1f7a3f';x.font='bold 40px Cairo,Tahoma,Arial,sans-serif';x.direction='rtl';x.textAlign='right';x.textBaseline='top';x.fillText(f.label,W-M,top);
+  x.fillStyle='#002741';x.font='bold 40px Cairo,Tahoma,Arial,sans-serif';x.direction='rtl';x.textAlign='right';x.textBaseline='top';x.fillText(f.label,W-M,top);
   x.imageSmoothingQuality='high';x.drawImage(im,(W-w)/2,top+75,w,h);used++;kind=k}
  flush();return {out,W,H}}
 async function makePdf(list){const {out,W,H}=await pages(list),enc=new TextEncoder,parts=[],at=[];let n=0;

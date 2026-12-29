@@ -3,39 +3,25 @@
 const {$,esc,toast}=kit,A=kit.apps;
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 // ---- Sending
-const people=read('mail-people',{}),VIA=[['app','برنامج الإيميل على الجهاز'],['owa','Outlook من المتصفح'],['gmail','Gmail']];
+const people=read('mail-people',{});
 const split=t=>String(t||'').split(/[\s,;،؛]+/).filter(Boolean),good=e=>/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(e);
 for(const s of ['accident','debt']){people[s]??={to:'',cc:''};
  $('send-'+s).innerHTML=`<h2 tabindex="-1">أرسل الإيميل</h2><div class="stack"><label>إيميل الشخص الأساسي<input id="to-${s}" dir="ltr" inputmode="email" autocomplete="off" placeholder="name@company.com"></label><label>نسخة إلى CC (اختياري)<input id="cc-${s}" dir="ltr" inputmode="email" autocomplete="off"></label></div>
 <p class="note" id="mailNote-${s}" role="status"></p>
-<div class="how three" role="radiogroup" aria-label="طريقة الإرسال">${VIA.map(([k,t])=>`<label><input type="radio" name="via-${s}" id="via-${s}-${k}" value="${k}"><span>${t}</span></label>`).join('')}</div>
-<button class="main big" id="open-${s}" style="margin-top:14px">نسخ الإيميل وفتح الرسالة</button>
-<p class="note">تفتح رسالة فيها المستلم والعنوان. اضغط داخلها ثم Ctrl+V ليظهر الجدول والصور، ثم اضغط إرسال. <a id="link-${s}" target="_blank" rel="noopener noreferrer" hidden>لم تفتح الرسالة؟ اضغط هنا</a></p>
-<div class="plate" id="rem-${s}" hidden><p></p></div>
-<details><summary>رسالة جاهزة لـ Outlook الكلاسيكي</summary><p class="note">ملف فيه المستلم والعنوان والجدول والصور والمرفقات. افتحه في Outlook الكلاسيكي على ويندوز وراجعه ثم اضغط إرسال. Outlook الجديد قد لا يفتحه كمسودة.</p><button id="eml-${s}">تنزيل الرسالة الجاهزة</button></details>`;
+<button class="main big" id="open-${s}" style="margin-top:14px">نسخ الإيميل وفتح Gmail</button>
+<p class="note">تفتح في Gmail رسالة فيها المستلم والعنوان. اضغط داخلها ثم Ctrl+V ليظهر الجدول والصور، ثم اضغط إرسال. <a id="link-${s}" target="_blank" rel="noopener noreferrer" hidden>لم تفتح الرسالة؟ اضغط هنا</a></p>
+<div class="plate" id="rem-${s}" hidden><p></p></div>`;
  for(const f of ['to','cc']){const i=$(f+'-'+s);i.value=people[s][f];i.oninput=()=>{people[s][f]=i.value.trim();write('mail-people',people);refresh(s)}}
- for(const [k] of VIA)$(`via-${s}-${k}`).onchange=()=>{people.via=k;write('mail-people',people);for(const q of ['accident','debt'])refresh(q)};
  $('open-'+s).onclick=()=>ready(s,'إرسال رغم النقص',()=>{const ok=kit.copy(A[s].plain(),A[s].html()),l=$('link-'+s);l.href=address(s);l.hidden=false;
-  const a=document.createElement('a');a.href=l.href;if(people.via&&people.via!=='app'){a.target='_blank';a.rel='noopener noreferrer'}document.body.append(a);a.click();a.remove();
-  toast(ok?'تم نسخ الإيميل. الصقه في الرسالة بـ Ctrl+V.':'فتحت الرسالة، لكن النسخ لم يتم. انسخ الإيميل من خطوة النسخ.','حفظ في السجل',()=>keep(s))});
- $('eml-'+s).onclick=()=>ready(s,'تنزيل رغم النقص',async()=>{try{await kit.save(A[s].subject().replace(/[\\/:*?"<>|]/g,' ').trim().slice(0,90)+'.eml',await eml(s));toast('تم تنزيل الرسالة. افتحها في Outlook واضغط إرسال.')}catch{toast(kit.noSave()||'لم يكتمل التنزيل. اضغط الزر مرة ثانية.')}})}
+  const a=document.createElement('a');a.href=l.href;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
+  toast(ok?'تم نسخ الإيميل. الصقه في الرسالة بـ Ctrl+V.':'فتحت الرسالة، لكن النسخ لم يتم. انسخ الإيميل من خطوة النسخ.','حفظ في السجل',()=>keep(s))});}
 const bad=s=>[...split(people[s].to),...split(people[s].cc)].filter(e=>!good(e));
 function ready(s,label,fn){if(!split(people[s].to).length){$('to-'+s).focus();return toast('اكتب إيميل الشخص الأساسي أولًا.')}if(bad(s).length)return toast('راجع كتابة الإيميل: '+bad(s).join('، '));A[s].guard(label,fn)}
-function address(s){const to=split(people[s].to),cc=split(people[s].cc),q=encodeURIComponent,sub=A[s].subject(),v=people.via||'app';
- if(v==='gmail')return `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to.join(','))}${cc.length?`&cc=${q(cc.join(','))}`:''}&su=${q(sub)}`;
- if(v==='owa')return `https://outlook.office.com/mail/deeplink/compose?to=${q(to.join(';'))}${cc.length?`&cc=${q(cc.join(';'))}`:''}&subject=${q(sub)}`;
- return `mailto:${to.map(q).join(',')}?subject=${q(sub)}${cc.length?`&cc=${cc.map(q).join(',')}`:''}`}
-function refresh(s){const v=people.via||'app',b=bad(s),n=split(people[s].to).length;for(const [k] of VIA)$(`via-${s}-${k}`).checked=k===v;$('link-'+s).hidden=true;
+function address(s){const to=split(people[s].to),cc=split(people[s].cc),q=encodeURIComponent;
+ return `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to.join(','))}${cc.length?`&cc=${q(cc.join(','))}`:''}&su=${q(A[s].subject())}`}
+function refresh(s){const b=bad(s),n=split(people[s].to).length;$('link-'+s).hidden=true;
  $('mailNote-'+s).textContent=b.length?'راجع كتابة: '+b.join('، '):n?'محفوظ على هذا المتصفح، ويظهر كل مرة. تقدر تعدله في أي وقت.':'اكتبه مرة واحدة وينحفظ. لأكثر من شخص افصل بينهم بفاصلة.';
  const F=[...new Set(A[s].attachments().map(f=>f.name))];$('rem-'+s).hidden=!F.length;$('rem-'+s).firstChild.textContent='أرفق هذه الملفات بالرسالة بنفسك: '+F.join('، ')}
-const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)},lines=t=>t.replace(/.{76}/g,'$&\r\n'),utf=t=>new TextEncoder().encode(t);
-function word(t){const out=[];let c='';for(const ch of t){if(utf(c+ch).length>42){out.push(c);c=''}c+=ch}out.push(c);return out.map(x=>`=?UTF-8?B?${b64(utf(x))}?=`).join('\r\n ')}
-async function eml(s){const a='mix'+crypto.randomUUID(),r='rel'+crypto.randomUUID(),I=[];
- const html=A[s].html().replace(/src="data:(image\/(?:jpeg|png));base64,([^"]+)"/g,(_,t,d)=>{I.push([t,d]);return `src="cid:pic${I.length}@mail"`}),to=split(people[s].to).join(', '),cc=split(people[s].cc).join(', '),P=[];
- P.push(`To: ${to}\r\n${cc?`Cc: ${cc}\r\n`:''}Subject: ${word(A[s].subject().replace(/[\r\n]+/g,' '))}\r\nX-Unsent: 1\r\nMIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary="${a}"\r\n\r\n--${a}\r\nContent-Type: multipart/related; boundary="${r}"\r\n\r\n--${r}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${lines(b64(utf(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"></head><body dir="rtl">${html}</body></html>`)))}\r\n`);
- I.forEach(([t,d],i)=>P.push(`--${r}\r\nContent-Type: ${t}\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <pic${i+1}@mail>\r\nContent-Disposition: inline; filename="pic${i+1}.${t.slice(6)}"\r\n\r\n${lines(d)}\r\n`));P.push(`--${r}--\r\n`);
- for(const f of A[s].attachments()){const u=new Uint8Array(await f.blob.arrayBuffer()),n=encodeURIComponent(f.name).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16));P.push(`--${a}\r\nContent-Type: ${/^[\w.+-]+\/[\w.+-]+$/.test(f.blob.type)?f.blob.type:'application/octet-stream'}\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename*=UTF-8''${n}\r\n\r\n${lines(b64(u))}\r\n`)}
- P.push(`--${a}--\r\n`);return new Blob(P,{type:'message/rfc822'})}
 
 // ---- The log: IndexedDB, so pictures and files are kept too
 let base;const db=()=>base??=new Promise((y,n)=>{const r=indexedDB.open('accident-email',1);r.onupgradeneeded=()=>r.result.createObjectStore('log',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)}).catch(e=>{base=null;throw e});

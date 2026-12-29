@@ -244,13 +244,13 @@ function thumbs(){$('dThumbs').innerHTML=files.map(f=>`<figure>${f.src?`<img src
 
 const subject=()=>`إغلاق عقد رقم : ${val('contract')} مديونية`.replace(/\s+/g,' ');
 const attached=()=>[...new Set(files.filter(f=>f.mode==='att').map(f=>f.name))];
-// The email table: navy with a teal and red rule.
-function body(){const T={dark:'#12304f',band:'#2b5178',line:'#7f93a8',ink:'#14263b',soft:'#3f5468',faint:'#b9cde0',pale:'#eef3f8'},red='#c4232b',nl=s=>esc(s).replace(/\n/g,'<br>'),W=layout.W;
+// The email table: the company identity, with full grid lines.
+function body(){const navy=layout.navy,nl=s=>esc(s).replace(/\n/g,'<br>'),W=layout.W;
  const cash=(r,c)=>{const n=num(r.v);return !r.v.trim()?'':isNaN(n)?'':`<span dir="ltr">${n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>${c?` <span style="font-size:13px;font-weight:normal;color:${c}">ريال</span>`:''}`};
- const ink=r=>{const t=fold(r.v.trim());return r.k==='match'?t==='نعم'?'#0f6b57':t==='لا'?red:T.ink:T.ink},item=r=>({label:r.label,v:r.v.trim(),ink:ink(r),html:/^t(Paid|Left)$/.test(r.k)?cash(r):''}),of=g=>rows.filter(r=>r.g===g);
+ const item=r=>({label:r.label,v:r.v.trim(),html:/^t(Paid|Left)$/.test(r.k)?cash(r):''}),of=g=>rows.filter(r=>r.g===g);
  let h=layout.p(`<b>${nl($('dGreet').value.trim()).replace(/ {2,}/g,m=>'&nbsp;'.repeat(m.length))}</b>`,'0 0 12px')+layout.p(nl($('dIntro').value.trim().replaceAll('{رقم العقد}',val('contract')||'........')),'0 0 18px')
-  +layout.build({theme:T,title:'إغلاق عقد مديونية',head:of('hd').map(item),rule:[['70%','#1f9d8b',5],['30%',red,5]],
-   strip:of('sum').map(r=>r.k==='left'?{...item(r),bg:red,ink:'#ffffff',soft:'#ffe1e2',html:cash(r,'#ffe1e2')}:{...item(r),html:cash(r,T.soft)}),
+  +layout.build({title:'إغلاق عقد مديونية',
+   strips:[of('hd').map(item),of('sum').map(r=>({...item(r),hot:r.k==='left',html:cash(r,r.k==='left'?navy:'#4a6072')}))],
    blocks:[{title:'بيانات العقد في يقين',rows:of('y').map(item)},{title:'عقد تأجير',rows:of('t').map(item)},{title:'بنود إضافية',rows:of('s').filter(r=>r.label||r.v).map(item)}],notes:$('dNotes').value});
  const A=attached();if(A.length)h+=layout.p(`<b>المرفقات:</b> ${A.map(a=>`<bdi>${esc(a)}</bdi>`).join('، ')}`,'16px 0 8px');
  return layout.wrap(h+layout.pics('المستندات',files.filter(f=>f.mode==='in'&&f.src).map(f=>({...f,width:f.doc?Math.min(W,f.w):Math.min(W,f.w,Math.round(700*f.w/f.h))}))))}
