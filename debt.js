@@ -162,7 +162,28 @@ const start=lang=>kit.script('ocr/tesseract.min.js').then(()=>Tesseract.createWo
 let free=[],queue=[];const next=()=>{while(free.length&&queue.length)queue.shift()(free.pop())};
 const readers=()=>ocr??=(async()=>{const first=await start(['ara','eng']);free.push(first);next();for(let i=1;i<hands;i++)start(['ara','eng']).then(w=>{free.push(w);next()},()=>{})})().catch(e=>{ocr=null;throw e});
 async function withReader(fn){await readers();const w=await new Promise(y=>{queue.push(y);next()});try{return await fn(w)}finally{free.push(w);next()}}
-const warm=()=>{if(OCR){readers().catch(()=>{});digits().catch(()=>{})}};
+const warm=()=>{if(OCR){const a=readers().catch(()=>{}),b=digits().catch(()=>{});Promise.all([a,b]).then(()=>setTimeout(()=>navigator.connection?.saveData||crew(),1500))}};
+// The first reader: PaddleOCR, which knows Arabic print far better. It works in its own threads (paddle/worker.js).
+// Tesseract still checks each number on its own, and takes over when PaddleOCR cannot start.
+let team;const crew=()=>team??=(async()=>{const n=navigator.deviceMemory<=4?Math.min(2,hands):hands,T=[];for(let i=0;i<n;i++){const w=new Worker(new URL('paddle/worker.js',location.href)),wait={};let id=0;const m={load:0,ask:(job,arg,cost=1)=>{m.load+=cost;return new Promise((y,x)=>{wait[++id]=[y,x];w.postMessage({id,job,arg})}).finally(()=>m.load-=cost)}};
+  w.onmessage=({data:r})=>{const q=wait[r.id];delete wait[r.id];r.e?q?.[1](new Error(r.e)):q?.[0](r.r)};w.onerror=e=>{for(const k in wait){wait[k][1](new Error(e.message||'worker'));delete wait[k]}};T.push(m)}
+ await T[0].ask('warm','det');await Promise.all(T.map(m=>m.ask('warm','rec')));return T})().catch(e=>{console.warn(e);team=Promise.resolve(null);return null});
+const soon=(p,ms)=>Promise.race([p,new Promise(y=>setTimeout(()=>y(null),ms))]),idle=T=>T.reduce((a,b)=>b.load<a.load?b:a);
+const bits=c=>{const {width:W,height:H}=c;return {d:c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data,W,H}},sheetOf=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const strip=(im,x,y,w,h,a)=>{const H=48,V=Math.min(2400,Math.max(16,Math.round(w/h*H))),c=sheetOf(V,H),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.scale(V/w,H/h);g.translate(w/2,h/2);g.rotate(-a);g.drawImage(im,-x,-y);return bits(c)};
+// The model writes letters as they stand on the page, left to right. Arabic words are turned back to reading order.
+const spell=t=>ARAB.test(t)?[...t].reverse().map(c=>({'(':')',')':'(','[':']',']':'['})[c]||c).join('').replace(/[A-Za-z0-9][A-Za-z0-9.,:\/-]*[A-Za-z0-9]/g,m=>[...m].reverse().join('')):t;
+function cutWords(L){const out=[];let g=null;L.forEach(([c,x,p],i)=>{const kind=ARAB.test(c)?1:/[A-Za-z0-9]/.test(c)?2:0;if(!c.trim()){g=null;return}if(g&&kind&&g.kind&&kind!==g.kind)g=null;if(!g)out.push(g={t:'',kind:0,p:1,i,j:i});g.t+=c;g.kind||=kind;g.p=Math.min(g.p,p);g.j=i});
+ return out.map(g=>({t:spell(g.t),p:g.p,a:g.i?(L[g.i-1][1]+L[g.i][1])/2:0,b:g.j<L.length-1?(L[g.j][1]+L[g.j+1][1])/2:1}))}
+async function paddle(img,ms=4000){if(!OCR)return null;const T=await soon(crew(),ms);if(!T)return null;try{const im=img.raw||img,iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,k=img.width/iw;
+  const z=Math.min(1280/Math.max(iw,ih),Math.max(1,736/Math.min(iw,ih))),w=Math.max(1,Math.round(iw*z/32))*32,h=Math.max(1,Math.round(ih*z/32))*32,c=sheetOf(w,h),g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);
+  const kx=iw/w,ky=ih/h,B=(await idle(T).ask('find',bits(c),1500)).map(b=>({x:b.x*kx,y:b.y*ky,w:b.w*kx,h:b.h*ky*.9,a:b.a})),jobs=T.map(()=>[]),sum=T.map(m=>m.load);
+  B.map((b,i)=>[strip(im,b.x,b.y,b.w,b.h,b.a),i]).sort((p,q)=>q[0].W-p[0].W).forEach(q=>{const i=sum.indexOf(Math.min(...sum));jobs[i].push(q);sum[i]+=q[0].W+60});
+  const R=[];await Promise.all(jobs.map(async(J,i)=>{if(J.length)(await T[i].ask('read',J.map(q=>q[0]),J.reduce((s,q)=>s+q[0].W+60,0))).forEach((r,j)=>R[J[j][1]]=r)}));
+  const I=img.ink,W=img.width,H=img.height,words=[];B.forEach((b,i)=>{const cs=Math.cos(b.a),sn=Math.sin(b.a);for(const q of cutWords(R[i])){if(q.p<.25)continue;const u=(q.a-.5)*b.w,v=(q.b-.5)*b.w,m=(u+v)/2,cy=(b.y+m*sn)*k;let x0=(b.x+u*cs)*k,x1=(b.x+v*cs)*k,y0=cy-b.h*k/2,y1=cy+b.h*k/2;
+    if(I){// Down to the ink itself.
+     const X0=Math.max(0,Math.round(x0)),X1=Math.min(W-1,Math.round(x1)),Y0=Math.max(0,Math.round(y0)),Y1=Math.min(H-1,Math.round(y1));let l=X1,r=X0,t=Y1,e=Y0;for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++)if(I[y*W+x]){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;if(y>e)e=y}if(r-l>2&&e-t>2){x0=l;x1=r+1;y0=t;y1=e+1}}
+    words.push({t:q.t,p:q.p,x:x0,wd:x1-x0,y:cy,h:Math.max(b.h*k*.72,y1-y0),y0,y1})}});return group(words)}catch(e){console.warn(e);return null}}
 // Two pictures of the page: one enlarged, one with even light, strong ink and no table lines.
 function prepare(v){const W=v.width,H=v.height,x=v.getContext('2d',{willReadFrequently:true}),c=document.createElement('canvas');c.width=W;c.height=H;const y=c.getContext('2d'),I=x.getImageData(0,0,W,H),d=I.data,n=W*H,g=new Uint8Array(n),S=new Float64Array((W+1)*(H+1));
  for(let i=0;i<n;i++)g[i]=(d[i*4]*77+d[i*4+1]*150+d[i*4+2]*29)>>8;
@@ -302,9 +323,15 @@ function vote(all){const got={},low=[],opts={};for(const g of all)for(const k in
  const S=['total','paid','left'];if(sums(got))return {got,low:[...new Set(low)].filter(k=>!S.includes(k))};if(S.every(k=>got[k]))low.push(...S);return {got,low:[...new Set(low)]}}
 async function look(src,step){const [a,b]=await views(src),all=[];step(1);
  const first=await ocrLines(a,'11',true),k=await known(first,a);
- if(k?.got){const gaps=()=>(k.form?['contract','client','phone','plate','car']:['total','paid','left','opened','closed','contract','tContract']).filter(q=>!k.got[q]);if(!k.tajeer&&!k.got.km)for(const mode of ['4','6']){if(!gaps().length)break;step(mode==='4'?2:3);const m=await known(await ocrLines(a,mode,true),a);for(const q in m?.got||{})if(!k.got[q]){k.got[q]=m.got[q];if(m.low.includes(q))k.low.push(q)}}
+ if(k?.got){const gaps=()=>(k.form?['contract','client','phone','plate','car']:['total','paid','left','opened','closed','contract','tContract']).filter(q=>!k.got[q]);if(!k.tajeer&&!k.got.km)for(const mode of ['4','6','p']){if(!gaps().length)break;step(mode==='4'?2:3);const L=mode==='p'?await paddle(a):await ocrLines(a,mode,true),m=L&&await known(L,a);for(const q in m?.got||{})if(!k.got[q]){k.got[q]=m.got[q];if(m.low.includes(q))k.low.push(q)}}
   if(sums(k.got))k.low=k.low.filter(q=>!['total','paid','left'].includes(q));return k}
  // Any other page: two readings side by side, then more only while they disagree.
+ // PaddleOCR reads the whole page; Tesseract's first reading and its second look at each number must agree with it.
+ step(2);const page=await paddle(a);
+ if(page){const g=match(page,true),n=await recheck(g,a),t=match(first,true),flat=v=>fold(clean(v)).replace(/[\s,]/g,''),same=(p,q)=>p&&q&&flat(p)===flat(q);
+  const low=Object.keys(g).filter(q=>/\d/.test(g[q])?!same(g[q],n[q])&&!same(g[q],t[q]):['client','branch'].includes(q)&&t[q]&&!same(g[q],t[q]));if(g.phone&&g.unsure&&!same(g.phone,t.phone)&&!low.includes('phone'))low.push('phone');
+  if(!k&&CORE.every(q=>g[q]&&(!low.includes(q)||!/\d/.test(g[q])))){const {unsure,...got}=g;return {got,low}}
+  all.push(g,g,t);if(Object.keys(n).length)all.push(n)}
  const one=async(img,mode)=>{const g=match(await ocrLines(img,mode),true),n=await recheck(g,a);return Object.keys(n).length?[g,n]:[g]};
  for(const [i,set] of [[[a,'4'],[a,'6']],[[a,'11']],[[b,'4']]].entries()){if(i){const v=vote(all);if(!v.low.length&&(k?sums(v.got):CORE.every(k=>v.got[k])))break;step(i+1)}all.push(...(await Promise.all(set.map(q=>one(...q)))).flat())}
  const v=vote(all);if(v.got.phone&&!v.low.includes('phone')&&!all.some(g=>g.phone===v.got.phone&&!g.unsure))v.low.push('phone');return {...v,...k}}

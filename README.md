@@ -5,4 +5,6 @@
 - `index.html`: قسم الحادث والأدوات المشتركة.
 - `debt.js`: قسم إغلاق عقد مديونية.
 
-المكتبات: PDF.js وSheetJS وTesseract.js (رخصة Apache 2.0).
+- `paddle/`: قارئ ثانٍ (PaddleOCR) للصور التي لا يعرف القارئ الأول شكلها.
+
+المكتبات: PDF.js وSheetJS وTesseract.js (رخصة Apache 2.0)، ونماذج PaddleOCR (رخصة Apache 2.0) وONNX Runtime Web (رخصة MIT).
