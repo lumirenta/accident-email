@@ -312,7 +312,8 @@ $('reset').onclick=()=>{if(kit.section==='debt')return kit.debt?.reset();if(kit.
 $('contract').onchange=()=>{$('contract').value=contractA($('contract').value);draw()};
 $('phone').onchange=()=>{const t=$('phone').value.normalize('NFKC').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[\s-]/g,''),m=t.match(/^(?:(?:\+|00)?966)?0?(5\d{8})$/);if(m)$('phone').value='0'+m[1];draw()};
 $('fields').addEventListener('click',e=>{const k=e.target.dataset?.yes;if(k){e.preventDefault();doubt.delete(k);draw()}});
-kit.apps={accident:{subject:()=>$('subject').value,html:body,plain(){$('mail').innerHTML=body();return $('mail').innerText},guard,attachments:()=>named().map(a=>({name:a.name,blob:blob(a.f.src)})),
+kit.apps={accident:{subject:()=>$('subject').value,html:body,plain(){$('mail').innerHTML=body();return $('mail').innerText},guard,places:()=>files.filter(f=>f.w).map(f=>mode[f.c]==='att'?'att':'in'),place(m){for(const [k] of C){mode[k]=m;$(`how-${k}-${m}`).checked=true}try{localStorage.setItem('accident-mode',JSON.stringify(mode))}catch{}draw()},
+ attachments:()=>named().map(a=>({name:a.name,blob:blob(a.f.src)})),
  summary:()=>({contract:val('contract'),client:val('client'),plate:[val('car'),val('plate')].filter(Boolean).join(' '),amount:'',missing:(lack.match(/<button/g)||[]).length,check:(c=>c.bad.length+c.doubt.length)(find()),any:F.some(f=>val(f[0]))||files.length>0}),
  dump:()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,doubt:[...doubt],subject:$('subject').value,mode:{...mode},files:files.map(({reading,...f})=>f)}),
  clean:(d,txt)=>({v:Object.fromEntries(texts.map(k=>[k,txt(d.v?.[k])])),own:!!d.own,doubt:(Array.isArray(d.doubt)?d.doubt:[]).filter(k=>TAKE.includes(k)),subject:txt(d.subject),mode:Object.fromEntries(C.map(c=>[c[0],d.mode?.[c[0]]==='att'?'att':'in']))}),

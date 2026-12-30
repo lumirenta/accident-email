@@ -8,20 +8,28 @@ const split=t=>String(t||'').split(/[\s,;،؛]+/).filter(Boolean),good=e=>/^[^\s
 for(const s of ['accident','debt','tax']){people[s]??={to:'',cc:''};
  $('send-'+s).innerHTML=`<h2 tabindex="-1">أرسل الإيميل</h2><div class="stack"><label>إيميل الشخص الأساسي<input id="to-${s}" dir="ltr" inputmode="email" autocomplete="off" placeholder="name@company.com"></label><label>نسخة إلى CC (اختياري)<input id="cc-${s}" dir="ltr" inputmode="email" autocomplete="off"></label></div>
 <p class="note" id="mailNote-${s}" role="status"></p>
+<div id="place-${s}" role="group" aria-label="مكان الصور والملفات" hidden><b>الصور والملفات:</b> <button data-place="in">داخل الإيميل</button><button data-place="att">مرفقات</button></div>
 <button class="main big" id="open-${s}" style="margin-top:14px">${auto?'فتح الإيميل كاملًا في Gmail':'نسخ الإيميل وفتح Gmail'}</button>
 <p class="note">${auto?'تفتح الرسالة في Gmail وفيها المستلم والعنوان والجدول والصور والمرفقات. راجعها ثم اضغط إرسال. أول مرة يطلب Google موافقتك.':'تفتح في Gmail رسالة فيها المستلم والعنوان. اضغط داخلها ثم Ctrl+V ليظهر الجدول والصور، ثم اضغط إرسال.'} <a id="link-${s}" target="_blank" rel="noopener noreferrer" hidden>لم تفتح الرسالة؟ اضغط هنا</a></p>
-<div class="plate" id="rem-${s}" hidden><p></p></div>`;
+<div class="plate" id="rem-${s}" hidden><p></p><button id="get-${s}"></button></div>`;
+ $('place-'+s).onclick=e=>{const m=e.target.dataset.place;if(m)A[s].place(m)};$('get-'+s).onclick=()=>fetchAll(s);
  for(const f of ['to','cc']){const i=$(f+'-'+s);i.value=people[s][f];i.oninput=()=>{people[s][f]=i.value.trim();write('mail-people',people);refresh(s)}}
  $('open-'+s).onclick=()=>ready(s,auto?'فتح رغم النقص':'إرسال رغم النقص',()=>{if(auto)return compose(s);const ok=kit.copy(A[s].plain(),A[s].html()),l=$('link-'+s);l.href=address(s);l.hidden=false;
   const a=document.createElement('a');a.href=l.href;a.target='_blank';a.rel='noopener noreferrer';document.body.append(a);a.click();a.remove();
-  toast(ok?'تم نسخ الإيميل. الصقه في الرسالة بـ Ctrl+V.':'فتحت الرسالة، لكن النسخ لم يتم. انسخ الإيميل من أسفل الصفحة.','حفظ في السجل',()=>keep(s))});}
+  const n=window.claude?0:A[s].attachments().length;if(n)fetchAll(s,true);toast((ok?'تم نسخ الإيميل. الصقه في الرسالة بـ Ctrl+V.':'فتحت الرسالة، لكن النسخ لم يتم. انسخ الإيميل من أسفل الصفحة.')+(n?' المرفقات تنزل الآن على جهازك، اسحبها إلى الرسالة.':''),'حفظ في السجل',()=>keep(s))});}
+// A web page may not put files into a Gmail message by itself, so the attachments are downloaded, each under its own name, ready to drag in.
+let fetching=false;
+async function fetchAll(s,quiet){if(fetching)return;fetching=true;const b=$('get-'+s),L=A[s].attachments(),used=new Set;let n=0;b.disabled=true;
+ try{for(const f of L){let name=f.name.replace(/[\\/:*?"<>|]/g,' ').trim();for(let i=2;used.has(name);i++)name=f.name.replace(/(\.[^.]*)?$/,` ${i}$1`);used.add(name);await kit.save(name,f.blob);n++;if(!window.claude&&n<L.length)await new Promise(y=>setTimeout(y,400))}
+  if(!quiet)toast(`تم تنزيل ${n} من المرفقات. اسحبها إلى رسالة Gmail.`)}catch(e){console.warn(e);toast(kit.noSave()||`نزل ${n} من ${L.length}. اضغط زر التنزيل مرة ثانية.`)}finally{fetching=false;b.disabled=false}}
 const bad=s=>[...split(people[s].to),...split(people[s].cc)].filter(e=>!good(e));
 function ready(s,label,fn){if(!split(people[s].to).length){$('to-'+s).focus();return toast('اكتب إيميل الشخص الأساسي أولًا.')}if(bad(s).length)return toast('راجع كتابة الإيميل: '+bad(s).join('، '));A[s].guard(label,fn)}
 function address(s){const to=split(people[s].to),cc=split(people[s].cc),q=encodeURIComponent;
  return `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to.join(','))}${cc.length?`&cc=${q(cc.join(','))}`:''}&su=${q(A[s].subject())}`}
 function refresh(s){const b=bad(s),n=split(people[s].to).length;$('link-'+s).hidden=true;
  $('mailNote-'+s).textContent=b.length?'راجع كتابة: '+b.join('، '):n?'محفوظ على هذا المتصفح، ويظهر كل مرة. تقدر تعدله في أي وقت.':'اكتبه مرة واحدة وينحفظ. لأكثر من شخص افصل بينهم بفاصلة.';
- const F=[...new Set(A[s].attachments().map(f=>f.name))];$('rem-'+s).hidden=auto||!F.length;$('rem-'+s).firstChild.textContent='أرفق هذه الملفات بالرسالة بنفسك: '+F.join('، ')}
+ const F=A[s].attachments().map(f=>f.name),P=A[s].places();$('rem-'+s).hidden=auto||!F.length;$('rem-'+s).firstChild.textContent=`المرفقات: ${F.join('، ')}. ${window.claude?'نزّلها':'تنزل على جهازك عند فتح Gmail'}، ثم اسحبها إلى الرسالة أو اخترها من زر المشبك 📎.`;$('get-'+s).textContent=`تنزيل المرفقات (${F.length})`;
+ $('place-'+s).hidden=!P.length;for(const b of $('place-'+s).querySelectorAll('button'))b.setAttribute('aria-pressed',P.length>0&&P.every(m=>m===b.dataset.place))}
 
 // With a Google client id the whole message becomes a draft in the person's own Gmail and opens there, ready to send.
 // gmail.html is the new tab: it brings Google's answer back to this page, waits, then moves on to the draft.

@@ -160,11 +160,14 @@ const guard=(label,fn)=>kit.review({label,go:fn,find,ok:yes,other,jump:k=>jump({
 // Each document is trusted for its own part: the address certificate for the address, the tax certificate for the name and tax number.
 const TRUST={addr:{addr:3,vat:1,cr:2},name:{vat:3,cr:2,addr:1},vat:{vat:3},cr:{cr:3,vat:2}},trust=(k,doc)=>TRUST[/^name/.test(k)?'name':k==='vat'||k==='cr'?k:'addr'][doc]||0;
 function fill(got,low,name,doc=''){let n=0;for(const k in got){const r=rows[k],v=got[k];if(!r||!v)continue;n++;if(!r.v||r.why)rows[k]={v,src:name,low:low.includes(k),doc};else if(flat(r.v)===flat(v)){if(!r.own)r.low=r.low&&low.includes(k)}else if(!r.own&&trust(k,doc)>trust(k,r.doc))rows[k]={v,src:name,doc,low:low.includes(k),alt:{v:r.v,src:r.src}};else r.alt={v,src:name}}table();return n}
+// A document that was recognised gets a clear name, which is also the name of the attachment.
+const TITLE={vat:'شهادة الضريبة',addr:'العنوان الوطني',cr:'السجل التجاري',rent:'عقد الإيجار'};
+function title(name,mine,doc){if(!TITLE[doc]||!mine.length)return name;const ext=mine[0].file?'.pdf':'.jpg',taken=new Set(files.filter(f=>!mine.includes(f)).map(f=>f.name));let n=TITLE[doc]+ext;for(let i=2;taken.has(n);i++)n=`${TITLE[doc]} ${i}${ext}`;for(const f of mine)f.name=n;thumbs();return n}
 async function add(list){list=[...list].filter(f=>/^image\/|pdf$/.test(f.type)||/\.(pdf|png|jpe?g|webp)$/i.test(f.name));if(!list.length)return toast('ارفع ملف PDF أو صورة.');if(step!==1)go(1);const turn=redo,bad=[],why=new Set;let n=0;
  status(list.length>1?`جارٍ قراءة ${list.length} ملفات`:`جارٍ قراءة ${list[0].name}`);
- const work=list.map(async f=>{try{const {items,lines}=await open(f,()=>{});if(turn!==redo)return;const pdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);files.push(...items.map(({sharp,text,...i},j)=>({...i,id:nid++,name:f.name,page:items.length>1?j+1:0,mode:'in',file:pdf?f:undefined})));thumbs();
-  return await read(f.name,items,lines)}catch(e){console.warn(e);bad.push(f.name)}});
- for(const [i,f] of list.entries()){const r=await work[i];if(turn!==redo)return;if(r){if(r.why)why.add(r.why);n+=fill(r.got,r.low,f.name,r.doc)}}
+ const work=list.map(async f=>{try{const {items,lines}=await open(f,()=>{});if(turn!==redo)return;const pdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);const mine=items.map(({sharp,text,...i},j)=>({...i,id:nid++,name:f.name,page:items.length>1?j+1:0,mode:'in',file:pdf?f:undefined}));files.push(...mine);thumbs();
+  return {...await read(f.name,items,lines),mine}}catch(e){console.warn(e);bad.push(f.name)}});
+ for(const [i,f] of list.entries()){const r=await work[i];if(turn!==redo)return;if(r){if(r.why)why.add(r.why);n+=fill(r.got,r.low,title(f.name,r.mine,r.doc),r.doc)}}
  if(turn!==redo)return;const left=F.filter(q=>!val(q[0])).length;status([n?left?`تمت القراءة. ناقص ${left} من ${F.length}، وتظهر مظللة في الأسفل.`:'تمت تعبئة كل الخانات. راجعها في الأسفل.':'لم أجد بيانات واضحة في الملف. اكتبها في الأسفل.',...why,bad.length?`تعذر فتح أو قراءة: ${bad.join('، ')}.`:''].filter(Boolean).join(' '))}
 $('xFile').onchange=e=>{const l=[...e.target.files];e.target.value='';add(l)};
 {const D=$('xDrop');D.ondragover=e=>{e.preventDefault();D.classList.add('over')};D.ondragleave=()=>D.classList.remove('over');D.ondrop=e=>{e.preventDefault();D.classList.remove('over');add(e.dataTransfer.files)}}
@@ -184,7 +187,7 @@ $('xPdf').onclick=async()=>{const b=$('xPdf');b.disabled=true;try{await kit.save
 const state=()=>({rows:Object.fromEntries(F.map(([k])=>{const {alt,...r}=rows[k];return [k,r]})),own,subject:$('xSubject').value,step});
 const load=d=>{if(!d?.rows)return;rows=fresh();for(const [k] of F)if(d.rows[k])rows[k]={...d.rows[k],v:String(d.rows[k].v||'')};own=!!d.own;if(own)$('xSubject').value=d.subject;table();go(d.step||1,false)};
 const reset=()=>{const s=state(),f=files,back=kit.forget?.('tax');redo++;rows=fresh();files=[];own=false;status('');table();thumbs();go(1);toast('تم مسح بيانات الفاتورة','تراجع',()=>{back?.();load(s);files=f;thumbs()})};
-kit.apps.tax={subject:()=>$('xSubject').value,html:body,plain(){$('xMail').innerHTML=body();return $('xMail').innerText},guard,
+kit.apps.tax={subject:()=>$('xSubject').value,html:body,plain(){$('xMail').innerHTML=body();return $('xMail').innerText},guard,places:()=>files.map(f=>f.mode),place(m){for(const f of files)if(f.src)f.mode=m;thumbs()},
  attachments(){const seen=new Set;return files.filter(f=>f.mode==='att').flatMap(f=>{if(f.file){if(seen.has(f.file))return [];seen.add(f.file);return [{name:f.name,blob:f.file}]}return [{name:f.name.replace(/\.[^.]*$/,'')+'.jpg',blob:kit.blob(f.src)}]})},
  summary:()=>({contract:val('contract')||val('vat'),client:val('nameAr')||val('nameEn'),plate:val('city'),amount:'',missing:F.filter(f=>!val(f[0])).length,check:(c=>c.bad.length+c.doubt.length)(find()),any:F.some(f=>val(f[0]))||files.length>0}),
  dump:()=>({...state(),files:files.map(f=>({...f}))}),
