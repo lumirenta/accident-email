@@ -9,9 +9,9 @@ const fixed={greet:'السادة المحترمين',intro:'تحية طيبة، 
 const texts=[...F.map(f=>f[0]),'notes'];
 let mode={};try{mode=JSON.parse(localStorage.getItem('accident-mode'))||{}}catch{}
 const att=()=>files.filter(f=>mode[f.c]==='att'&&f.w);
-let lack='',after=null;
+let lack='',after=null;const doubt=new Set,RULE={contract:'contract',phone:'phone',plate:'plate',client:'name',fault:'percent'},bad=k=>RULE[k]?wrongValue(RULE[k],val(k)):'';
 let files=[],own=false,last='car',nextId=1,timer,step=1;
-$('fields').innerHTML=F.map(([k,l,p,d])=>`<label>${l}<input id="${k}" placeholder="${p}" autocomplete="off"${d?` list="${d}"`:''}${k==='phone'?' inputmode="tel"':''} enterkeyhint="next">${k==='contract'?'<small class="note" id="contractNote"></small>':''}</label>`).join('');
+$('fields').innerHTML=F.map(([k,l,p,d])=>`<div><label>${l}<input id="${k}" placeholder="${p}" autocomplete="off"${d?` list="${d}"`:''}${k==='phone'?' inputmode="tel"':''} enterkeyhint="next"></label><small class="note check" id="note-${k}"></small></div>`).join('');
 $('slots').innerHTML=C.map(([k,l])=>`<div class="slot" data-c="${k}"><div class="top"><b>${l}</b><label class="pick">اختر من الجهاز أو اسحب هنا<input type="file" id="file-${k}" multiple accept="image/*,application/pdf" aria-label="إضافة ${l}"></label></div><div class="how" role="radiogroup" aria-label="مكان ${l}">${[['in','داخل الإيميل'],['att','مرفق']].map(([m,t])=>`<label><input type="radio" name="how-${k}" id="how-${k}-${m}" value="${m}"${(mode[k]==='att')===(m==='att')?' checked':''}><span>${t}</span></label>`).join('')}</div><div class="thumbs"></div></div>`).join('');
 let saved={};try{saved=JSON.parse(localStorage.getItem('accident-fixed'))||{}}catch{}
 for(const k in fixed)$(k).value=saved[k]??fixed[k];
@@ -38,8 +38,8 @@ function draw(){
  lack=[...m.map(f=>`<button data-field="${f[0]}">${f[1]}</button>`),...d.map(c=>`<button data-doc="${c[0]}">${c[1]}</button>`)].join('');
  $('miss').innerHTML=lack&&'<b>ناقص، اضغط على أي بند لإكماله:</b><br>'+lack;
  const say=(i,t,ok)=>{const e=document.querySelector(`#steps [data-go="${i}"] small`);e.textContent=t;e.className=ok?'done':''};
- say(1,m.length+d.length?`البيانات ${F.length-m.length} من ${F.length}، المستندات ${C.length-d.length} من ${C.length}`:'مكتملة',!(m.length+d.length));say(3,m.length+d.length?'يوجد نواقص':'جاهز',!(m.length+d.length));
- $('contractNote').textContent=val('contract')&&!isContract(val('contract'))?'رقم العقد يبدأ بحرف A وبعده 10 أرقام.':'';kit.refresh?.('accident');
+ say(1,m.length+d.length?`البيانات ${F.length-m.length} من ${F.length}، المستندات ${C.length-d.length} من ${C.length}`:'مكتملة',!(m.length+d.length));{plateView();const c=find(),n=c.bad.length+c.doubt.length;say(3,m.length+d.length?'يوجد نواقص':n?'قيم تحتاج مراجعة':'جاهز',!(m.length+d.length+n))}
+ for(const [k] of F){const w=bad(k);const n=$('note-'+k),h=w?`راجع: ${w}`:doubt.has(k)&&val(k)?'راجع: القراءة غير مؤكدة <button data-yes="'+k+'">صحيح</button>':'';if(n.h!==h)n.innerHTML=n.h=h}kit.refresh?.('accident');
  plateView();
 }
 // Attachments: a web page cannot attach files to an email, so they are downloaded with clear names.
@@ -75,9 +75,15 @@ async function savePdf(){const b=$('savePdf'),t=b.textContent;if(b.disabled)retu
   toast(mb>20?`تم التنزيل، لكن حجم الملف ${mb.toFixed(0)} ميجا وقد يرفضه الإيميل. احذف بعض الصور ثم أعد التنزيل.`:'تم تنزيل ملف PDF. أرفقه بالإيميل قبل الإرسال.')}
  catch{toast(window.claude&&!saver?NOSAVE:'لم يكتمل تنزيل PDF. اضغط الزر مرة ثانية.')}finally{b.disabled=false;b.textContent=t}}
 // Ask before finishing with gaps or a plate that does not match; the person can still go on.
-function guard(label,fn){const bad=$('plateBox').classList.contains('bad')&&!$('plateBox').hidden;const badA=val('contract')&&!isContract(val('contract'));if(!lack&&!bad&&!badA)return fn();
- ask({title:lack?'يوجد نواقص':badA?'راجع رقم العقد':'راجع رقم اللوحة',html:(badA?'<p><b>رقم العقد يبدأ بحرف A وبعده 10 أرقام.</b></p>':'')+(bad?'<p><b>رقم اللوحة مختلف عن الصور. راجعه قبل الإرسال.</b></p>':'')+(lack&&'<p>اضغط على أي بند لإكماله:</p>'+lack),label,go:fn,
-  back(){if(badA){go(1);return $('contract').focus()}const b=$('miss').querySelector('button');if(b)b.click();else{go(1);$('plate').focus()}}})}
+// What stands between this email and sending it: gaps, values that cannot be right, and readings nobody confirmed yet.
+const find=()=>{const out=F.filter(f=>bad(f[0])).map(([k,l])=>({k,text:`${l} «${val(k)}»: ${bad(k)}`})),P=$('plateBox');if(P.classList.contains('bad')&&!P.hidden)out.push({k:'plate',text:'رقم اللوحة مختلف عن الصور.'});return {lack,bad:out,doubt:F.filter(([k])=>doubt.has(k)&&val(k)&&!bad(k)).map(([k,label])=>({k,label,v:val(k)}))}};
+const guard=(label,fn)=>review({label,go:fn,find,ok(k){doubt.delete(k);draw()},jump(k){go(1);$(k).focus()},back(){const c=find(),b=$('miss').querySelector('button'),k=c.bad[0]?.k||(!b&&c.doubt[0]?.k);if(k){go(1);$(k).focus()}else if(b)b.click()}});
+// One question for every section. Each doubtful value is confirmed or changed on its own; when nothing is left the work goes on.
+function review(o){const c=o.find();if(!c.lack&&!c.bad.length&&!c.doubt.length)return o.go();o.html=()=>{const c=o.find();
+  return c.bad.map(q=>`<div class="ask bad"><p><b>${esc(q.text)}</b></p><button data-fix="${q.k}">تعديل</button></div>`).join('')+(c.doubt.length?`<p>قارن هذه القيم بالمستند ثم أكدها:</p>`+c.doubt.map(q=>`<div class="ask"><p>${esc(q.label)}<br><bdi>${esc(q.v)}</bdi>${q.alt?`<br><small>في ${esc(q.alt.src)}: <bdi>${esc(q.alt.v)}</bdi></small>`:''}</p><button data-yes="${q.k}">✓ ${q.alt?'الأولى صحيحة':'صحيح'}</button>${q.alt?`<button data-other="${q.k}">الثانية صحيحة</button>`:''}<button data-fix="${q.k}">تعديل</button></div>`).join(''):'')+(c.lack&&'<p>ناقص، اضغط على أي بند لإكماله:</p>'+c.lack)};
+ o.text=()=>{const c=o.find();return [c.lack?'يوجد نواقص':c.bad.length?'قيم غير صحيحة':'أكّد القيم قبل المتابعة',c.lack||c.bad.length?o.label:o.label.replace('رغم النقص','بدون تأكيد')]};
+ ask({...o,html:o.html(),title:o.text()[0],label:o.text()[1],o})}
+function again(){const {o}=after,c=o.find();if(!c.lack&&!c.bad.length&&!c.doubt.length){$('warn').close();return o.go()}const [t,l]=o.text();$('warnL').innerHTML=o.html();$('warnT').textContent=t;$('warnGo').textContent=l}
 function ask(o){after=o;$('warnL').innerHTML=o.html;$('warnT').textContent=o.title;$('warnGo').textContent=o.label;$('warn').showModal()}
 const LABEL={copyS:'نسخ العنوان',copyB:'نسخ الإيميل بالصور'};
 function copied(id,ok){const b=$(id);b.textContent=ok?'✓ تم '+LABEL[id]:LABEL[id];b.classList.toggle('ok',ok)}
@@ -229,7 +235,7 @@ async function pdf(f,c){
 let reads=0;const auto=new Set,TAKE=['contract','client','phone','car','plate','insurance'];
 async function contract(list){const turn=++reads,b=$('yStatus'),say=t=>{if(turn===reads){b.hidden=!t;b.textContent=t}},done=new Set,look=new Set,other=[];let why='';say('جارٍ قراءة العقد...');
  for(const f of list)try{const r=await (early.get(f)||kit.debt.scan(f,say));if(turn!==reads)return;why||=r.why||'';
-   for(const k of TAKE){const v=r.got[k];if(!v)continue;const name=F.find(q=>q[0]===k)[1];if(!val(k)||auto.has(k)&&(k!=='car'||v.startsWith(val(k)))){$(k).value=v;auto.add(k);done.add(name);if(r.low.includes(k))look.add(name)}else if(!auto.has(k)&&val(k)!==v&&!(k==='plate'))other.push(`${name} في العقد «${v}»`)}
+   for(const k of TAKE){const v=r.got[k];if(!v)continue;const name=F.find(q=>q[0]===k)[1];if(!val(k)||auto.has(k)&&(k!=='car'||v.startsWith(val(k)))){$(k).value=v;auto.add(k);done.add(name);if(r.low.includes(k)){look.add(name);doubt.add(k)}else doubt.delete(k)}else if(!auto.has(k)&&val(k)!==v&&!(k==='plate'))other.push(`${name} في العقد «${v}»`)}
    const m=(r.got.plate||'').match(/^(\d{1,4})\s+(.+)$/);if(m)for(const q of files)if(q.c==='yaqeen'&&q.name===f.name)q.plates=[{digits:m[1],latin:/[a-z]/i.test(m[2])?m[2]:'',arabic:/[a-z]/i.test(m[2])?'':m[2]}];
   }catch(e){console.warn(e);why='تعذرت قراءة الملف. اكتب البيانات بنفسك.'}
  draw();say([sorted,done.size?`تمت تعبئة: ${[...done].join('، ')}.`:'لم أجد بيانات جديدة في الملف.',look.size?`راجع: ${[...look].join('، ')}.`:'',other.length?`مختلف عن المكتوب: ${other.join('، ')}.`:'',why].filter(Boolean).join(' '))}
@@ -275,9 +281,9 @@ $('steps').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.go)
 $('saveAll').onclick=()=>guard('تنزيل رغم النقص',saveAll);$('savePdf').onclick=()=>guard('تنزيل رغم النقص',savePdf);
 $('warnGo').onclick=()=>{$('warn').close();after.go()};$('warnBack').onclick=()=>{$('warn').close();after.back()};
 $('prev').onclick=()=>go(1);$('next').onclick=()=>go(3);
-$('miss').onclick=$('warnL').onclick=e=>{const d=e.target.dataset;if(d.field||d.doc)$('warn').close();if(d.field){go(1);$(d.field).focus()}if(d.doc){go(2);const f=$('file-'+d.doc);last=d.doc;f.focus();f.closest('.slot').scrollIntoView({block:'center'})}};
+$('miss').onclick=$('warnL').onclick=e=>{const d=e.target.dataset;if(d.fix){$('warn').close();return after.jump(d.fix)}if(d.yes||d.other){after[d.yes?'ok':'other'](d.yes||d.other);return again()}if(d.field||d.doc)$('warn').close();if(d.field){go(1);$(d.field).focus()}if(d.doc){go(2);const f=$('file-'+d.doc);last=d.doc;f.focus();f.closest('.slot').scrollIntoView({block:'center'})}};
 $('fields').onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const i=F.findIndex(f=>f[0]===e.target.id);$(F[i+1]?.[0]||'notes').focus()};
-document.addEventListener('input',e=>{if(e.target.closest('#debt,#log,#send-accident'))return;const k=e.target.id;auto.delete(k);if(/file|radio/.test(e.target.type)||e.target.dataset.move)return;if(k==='subject')own=true;
+document.addEventListener('input',e=>{if(e.target.closest('#debt,#tax,#log,#send-accident,#send-debt,#send-tax'))return;const k=e.target.id;auto.delete(k);doubt.delete(k);if(/file|radio/.test(e.target.type)||e.target.dataset.move)return;if(k==='subject')own=true;
  if(k in fixed)try{localStorage.setItem('accident-fixed',JSON.stringify(Object.fromEntries(Object.keys(fixed).map(x=>[x,$(x).value]))))}catch{}
  draw()});
 $('yFile').onchange=e=>{const l=[...e.target.files];e.target.value='';add(l,'auto')};
@@ -294,21 +300,23 @@ $('slots').addEventListener('click',async e=>{const s=e.target.closest('.slot');
 for(const s of document.querySelectorAll('.slot')){s.ondragover=e=>{e.preventDefault();s.classList.add('over')};s.ondragleave=()=>s.classList.remove('over');s.ondrop=e=>{e.preventDefault();s.classList.remove('over');add(e.dataTransfer.files,s.dataset.c)}}
 document.addEventListener('paste',e=>{const l=e.clipboardData.files;if(l.length){e.preventDefault();if(kit.section==='log')return;if(kit.section==='debt')return kit.debt?.add(l);if(kit.section==='tax')return kit.tax?.add(l);if(step!==1)go(1);add(l,'auto')}});
 // Shared tools for the other sections, which live in their own files (debt.js).
-const kit=window.kit={section:'accident',$,esc,toast,copy,save,ask,blob,pic,trim,pdfLib,script,makePdf,sample:()=>sample,ready:()=>ready,noSave:()=>window.claude&&!saver?NOSAVE:'',
+const kit=window.kit={section:'accident',$,esc,toast,copy,save,ask,review,blob,pic,trim,pdfLib,script,makePdf,sample:()=>sample,ready:()=>ready,noSave:()=>window.claude&&!saver?NOSAVE:'',
  show(n){if(!['debt','tax','log'].includes(n))n='accident';kit.section=n;for(const k of ['accident','debt','tax','log'])$(k).hidden=k!==n;for(const b of document.querySelectorAll('[data-sec]'))b.setAttribute('aria-pressed',b.dataset.sec===n);
   if(n==='log')kit.list?.();$('reset').hidden=n==='log';$('h1').textContent={debt:'إيميل إغلاق عقد مديونية',tax:'بيانات الفاتورة الضريبية',log:'السجل',accident:'إيميل حادث سيارة'}[n];$('reset').textContent=n==='debt'?'إغلاق جديد':n==='tax'?'فاتورة جديدة':'حادث جديد'}};
 for(const b of document.querySelectorAll('[data-sec]'))b.onclick=()=>{kit.show(b.dataset.sec);try{history.replaceState(null,'','#'+b.dataset.sec)}catch{}scrollTo(0,0)};
 addEventListener('hashchange',()=>kit.show(location.hash.slice(1)));if(['#debt','#tax'].includes(location.hash))kit.show(location.hash.slice(1));
-const state=()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,step,subject:$('subject').value,section:kit.section,debt:kit.debt?.state(),tax:kit.tax?.state()});
-const load=d=>{if(!d?.v)return;if(d.section)setTimeout(()=>{kit.debt?.load(d.debt);kit.tax?.load(d.tax);kit.show(d.section)});for(const k of texts)$(k).value=d.v[k]??'';own=!!d.own;if(own)$('subject').value=d.subject;go(d.step||step,false)};
-$('reset').onclick=()=>{if(kit.section==='debt')return kit.debt?.reset();if(kit.section==='tax')return kit.tax?.reset();const s=state(),f=files,back=kit.forget?.('accident');reads++;wipes++;sorts++;auto.clear();$('yStatus').hidden=true;for(const k of texts)$(k).value='';own=false;files=[];thumbs();go(1);$('contract').focus();toast('تم مسح بيانات الحادث','تراجع',()=>{back?.();files=f;load(s);thumbs()})};
+const state=()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,step,doubt:[...doubt],subject:$('subject').value,section:kit.section,debt:kit.debt?.state(),tax:kit.tax?.state()});
+const load=d=>{if(!d?.v)return;if(d.section)setTimeout(()=>{kit.debt?.load(d.debt);kit.tax?.load(d.tax);kit.show(d.section)});for(const k of texts)$(k).value=d.v[k]??'';doubt.clear();for(const k of d.doubt||[])doubt.add(k);own=!!d.own;if(own)$('subject').value=d.subject;go(d.step||step,false)};
+$('reset').onclick=()=>{if(kit.section==='debt')return kit.debt?.reset();if(kit.section==='tax')return kit.tax?.reset();const s=state(),f=files,back=kit.forget?.('accident');reads++;wipes++;sorts++;auto.clear();doubt.clear();$('yStatus').hidden=true;for(const k of texts)$(k).value='';own=false;files=[];thumbs();go(1);$('contract').focus();toast('تم مسح بيانات الحادث','تراجع',()=>{back?.();files=f;load(s);thumbs()})};
 
 $('contract').onchange=()=>{$('contract').value=contractA($('contract').value);draw()};
+$('phone').onchange=()=>{const t=$('phone').value.normalize('NFKC').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[\s-]/g,''),m=t.match(/^(?:(?:\+|00)?966)?0?(5\d{8})$/);if(m)$('phone').value='0'+m[1];draw()};
+$('fields').addEventListener('click',e=>{const k=e.target.dataset?.yes;if(k){e.preventDefault();doubt.delete(k);draw()}});
 kit.apps={accident:{subject:()=>$('subject').value,html:body,plain(){$('mail').innerHTML=body();return $('mail').innerText},guard,attachments:()=>named().map(a=>({name:a.name,blob:blob(a.f.src)})),
- summary:()=>({contract:val('contract'),client:val('client'),plate:[val('car'),val('plate')].filter(Boolean).join(' '),amount:'',missing:(lack.match(/<button/g)||[]).length,any:F.some(f=>val(f[0]))||files.length>0}),
- dump:()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,subject:$('subject').value,mode:{...mode},files:files.map(({reading,...f})=>f)}),
- clean:(d,txt)=>({v:Object.fromEntries(texts.map(k=>[k,txt(d.v?.[k])])),own:!!d.own,subject:txt(d.subject),mode:Object.fromEntries(C.map(c=>[c[0],d.mode?.[c[0]]==='att'?'att':'in']))}),
- restore(d){reads++;wipes++;sorts++;auto.clear();$('yStatus').hidden=true;for(const k of texts)$(k).value=d.v[k]??'';own=!!d.own;if(own)$('subject').value=d.subject;mode={...d.mode};for(const [k] of C)$(`how-${k}-${mode[k]==='att'?'att':'in'}`).checked=true;
+ summary:()=>({contract:val('contract'),client:val('client'),plate:[val('car'),val('plate')].filter(Boolean).join(' '),amount:'',missing:(lack.match(/<button/g)||[]).length,check:(c=>c.bad.length+c.doubt.length)(find()),any:F.some(f=>val(f[0]))||files.length>0}),
+ dump:()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,doubt:[...doubt],subject:$('subject').value,mode:{...mode},files:files.map(({reading,...f})=>f)}),
+ clean:(d,txt)=>({v:Object.fromEntries(texts.map(k=>[k,txt(d.v?.[k])])),own:!!d.own,doubt:(Array.isArray(d.doubt)?d.doubt:[]).filter(k=>TAKE.includes(k)),subject:txt(d.subject),mode:Object.fromEntries(C.map(c=>[c[0],d.mode?.[c[0]]==='att'?'att':'in']))}),
+ restore(d){reads++;wipes++;sorts++;auto.clear();doubt.clear();for(const k of d.doubt||[])doubt.add(k);$('yStatus').hidden=true;for(const k of texts)$(k).value=d.v[k]??'';own=!!d.own;if(own)$('subject').value=d.subject;mode={...d.mode};for(const [k] of C)$(`how-${k}-${mode[k]==='att'?'att':'in'}`).checked=true;
   files=(d.files||[]).filter(f=>f.src&&C.some(c=>c[0]===f.c)).map(f=>({...f,id:nextId++,orig:f.orig||{src:f.src,w:f.w,h:f.h}}));thumbs();go(1);check()}}};
 const hot=window.claude?.hot;hot?.snapshot?.(state);hot?.ready?.(load);
 go(step,false);

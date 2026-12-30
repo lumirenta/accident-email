@@ -3,6 +3,16 @@
 // Every contract number is the letter A and ten digits. A missing or small letter is put right.
 window.contractA=v=>{const t=String(v??'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\s-]/g,'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776);return /^\d{10}$/.test(t)?'A'+t:/^[aA]\d+$/.test(t)?'A'+t.slice(1):String(v??'').trim()};
 window.isContract=v=>/^A\d{10}$/.test(v);
+// What a value must look like. An empty answer means it is fine; nothing is ever corrected silently.
+window.wrongValue=(kind,v)=>{const t=String(v??'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\u0640]/g,'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).trim(),s=t.replace(/[\s-]/g,'');if(!s)return '';
+ if(kind==='contract')return isContract(t)?'':'يبدأ بحرف A وبعده 10 أرقام';
+ if(kind==='phone')return /^05\d{8}$/.test(s)||/^(\+|00)(?!966)\d{8,15}$/.test(s)?'':'رقم الجوال 10 أرقام ويبدأ بـ 05';
+ if(kind==='plate'){const L=s.replace(/\d/g,'').toUpperCase();if(!/^(\d{1,4}\D{3}|\D{3}\d{1,4})$/.test(s))return 'اللوحة من 1 إلى 4 أرقام و3 حروف';return /^([ABDEGHJKLNRSTUVXZ]{3}|[ابحدرسصطعقكلمنهويىأ]{3})$/.test(L)?'':'فيها حرف لا يُستخدم في اللوحات السعودية'}
+ if(kind==='name')return /\d/.test(t)?'الاسم فيه أرقام':(t.match(/\p{L}/gu)||[]).length<3?'الاسم قصير جدًا':'';
+ if(kind==='percent'){const m=t.match(/\d+(\.\d+)?/);return m&&+m[0]>100?'النسبة من 0 إلى 100':''}
+ if(kind==='amount')return /^-?\d[\d,]*(\.\d+)?$/.test(t.replace(/ريال|sar/gi,'').replace(/[\s٬]/g,'').replace('٫','.'))?(t.startsWith('-')?'المبلغ بالسالب':''):'يجب أن يكون رقمًا';
+ if(kind==='time'){const m=t.match(/^(\d{1,2}):(\d{2})/);return m&&+m[1]<24&&+m[2]<60?'':'الوقت غير صحيح'}
+ return ''};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),W=660;
 // Email programs need tables, fixed widths, bgcolor and inline styles; no rounded corners or grids.
 const face="font-family:'Dubai','Segoe UI',Tahoma,Arial,sans-serif;",show=t=>`<span dir="auto">${esc(t)}</span>`,dash='<span style="color:#7d8894">—</span>';
