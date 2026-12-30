@@ -103,7 +103,7 @@ dialog{border-radius:var(--r);background:light-dark(#f3f9fcf0,#06304bf0)}dialog:
 @media(max-width:600px){body{padding:8px 8px 0}header{min-height:112px;gap:8px}header .st{width:56px}header .lg{width:128px}h1{font-size:19px}.by{font-size:12px}.secs #reset{margin:0}.secs button{flex:1 1 auto}main{padding:18px 12px 22px}nav{gap:3px;padding:4px}}
 </style></head><body>
 <header><svg class="st" viewBox="0 0 650 386" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path d="M534 0L378 116A27 27 0 0 0 412 158L612 0ZM283.5 198.5a31.5 31.5 0 1 0 63 0a31.5 31.5 0 1 0-63 0ZM12 386L205 248A36 36 0 0 1 248 305L135 386ZM268 386L503 217.5A24 24 0 0 1 531 256.5L350 386Z"/></svg><div><h1 id="h1">إيميل حادث سيارة</h1><p class="by" lang="en"><bdi>Designed by Emad Selim</bdi></p></div><img class="lg" id="logo" src="logo3d-still.webp" width="478" height="235" alt="لومي Lumi"></header>
-<div class="secs" role="group" aria-label="نوع الإيميل"><button data-sec="accident" aria-pressed="true">حادث سيارة</button><button data-sec="debt" aria-pressed="false">إغلاق عقد مديونية</button><button data-sec="log" aria-pressed="false">السجل</button><button id="reset">حادث جديد</button></div>
+<div class="secs" role="group" aria-label="نوع الإيميل"><button data-sec="accident" aria-pressed="true">حادث سيارة</button><button data-sec="debt" aria-pressed="false">إغلاق عقد مديونية</button><button data-sec="tax" aria-pressed="false">بيانات الفاتورة الضريبية</button><button data-sec="log" aria-pressed="false">السجل</button><button id="reset">حادث جديد</button></div>
 <div id="accident">
 <nav id="steps" aria-label="الخطوات"><button data-go="1">1. الملفات والبيانات<small></small></button><button data-go="3">2. المراجعة والإرسال<small></small></button></nav>
 <main>
@@ -130,10 +130,11 @@ dialog{border-radius:var(--r);background:light-dark(#f3f9fcf0,#06304bf0)}dialog:
 <div class="bar"><div><button id="prev">السابق</button><button data-save="accident">حفظ في السجل</button><button class="main" id="next">التالي</button></div></div>
 </div>
 <div id="debt" hidden></div>
+<div id="tax" hidden></div>
 <div id="log" hidden></div>
 <dialog id="crop" aria-labelledby="cropT"><h2 id="cropT">قص الصورة</h2><p class="note">اسحب النقاط الأربع إلى زوايا البطاقة. ما خارج الإطار يُحذف.</p>
 <div id="stage"><img id="cropI" alt="الصورة الأصلية" draggable="false"><svg viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path/><polygon/></svg></div>
 <div class="acts"><button class="main" id="cropOk">قص</button><button id="cropR">تدوير</button><button id="cropAll">الصورة كاملة</button><button id="cropNo">إلغاء</button></div></dialog>
 <dialog id="warn" aria-labelledby="warnT"><h2 id="warnT">يوجد نواقص</h2><div class="miss" id="warnL"></div><div class="acts"><button class="main" id="warnBack">رجوع للإكمال</button><button id="warnGo"></button></div></dialog>
 <div id="toast" role="status" hidden></div>
-<script src="sheet.js?v=16"></script><script src="accident.js?v=16"></script><script src="debt.js?v=16"></script><script src="client.js?v=16"></script><script src="tools.js?v=16"></script></body></html>
+<script src="sheet.js?v=17"></script><script src="accident.js?v=17"></script><script src="debt.js?v=17"></script><script src="tax.js?v=17"></script><script src="client.js?v=17"></script><script src="tools.js?v=17"></script></body></html>

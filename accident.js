@@ -292,16 +292,16 @@ $('slots').addEventListener('click',async e=>{const s=e.target.closest('.slot');
   const png=(async()=>{const im=new Image;im.src=f.src;await im.decode();const v=document.createElement('canvas');v.width=f.w;v.height=f.h;v.getContext('2d').drawImage(im,0,0);return new Promise(y=>v.toBlob(y,'image/png'))})();
   await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);toast('تم نسخ الصورة')}catch{toast('المتصفح منع نسخ الصورة. اضغط عليها بالزر الأيمن ثم اختر نسخ الصورة.')}}});
 for(const s of document.querySelectorAll('.slot')){s.ondragover=e=>{e.preventDefault();s.classList.add('over')};s.ondragleave=()=>s.classList.remove('over');s.ondrop=e=>{e.preventDefault();s.classList.remove('over');add(e.dataTransfer.files,s.dataset.c)}}
-document.addEventListener('paste',e=>{const l=e.clipboardData.files;if(l.length){e.preventDefault();if(kit.section==='log')return;if(kit.section==='debt')return kit.debt?.add(l);if(step!==1)go(1);add(l,'auto')}});
+document.addEventListener('paste',e=>{const l=e.clipboardData.files;if(l.length){e.preventDefault();if(kit.section==='log')return;if(kit.section==='debt')return kit.debt?.add(l);if(kit.section==='tax')return kit.tax?.add(l);if(step!==1)go(1);add(l,'auto')}});
 // Shared tools for the other sections, which live in their own files (debt.js).
 const kit=window.kit={section:'accident',$,esc,toast,copy,save,ask,blob,pic,trim,pdfLib,script,makePdf,sample:()=>sample,ready:()=>ready,noSave:()=>window.claude&&!saver?NOSAVE:'',
- show(n){if(n!=='debt'&&n!=='log')n='accident';kit.section=n;for(const k of ['accident','debt','log'])$(k).hidden=k!==n;for(const b of document.querySelectorAll('[data-sec]'))b.setAttribute('aria-pressed',b.dataset.sec===n);
-  if(n==='log')kit.list?.();$('reset').hidden=n==='log';$('h1').textContent={debt:'إيميل إغلاق عقد مديونية',log:'السجل',accident:'إيميل حادث سيارة'}[n];$('reset').textContent=n==='debt'?'إغلاق جديد':'حادث جديد'}};
+ show(n){if(!['debt','tax','log'].includes(n))n='accident';kit.section=n;for(const k of ['accident','debt','tax','log'])$(k).hidden=k!==n;for(const b of document.querySelectorAll('[data-sec]'))b.setAttribute('aria-pressed',b.dataset.sec===n);
+  if(n==='log')kit.list?.();$('reset').hidden=n==='log';$('h1').textContent={debt:'إيميل إغلاق عقد مديونية',tax:'بيانات الفاتورة الضريبية',log:'السجل',accident:'إيميل حادث سيارة'}[n];$('reset').textContent=n==='debt'?'إغلاق جديد':n==='tax'?'فاتورة جديدة':'حادث جديد'}};
 for(const b of document.querySelectorAll('[data-sec]'))b.onclick=()=>{kit.show(b.dataset.sec);try{history.replaceState(null,'','#'+b.dataset.sec)}catch{}scrollTo(0,0)};
-addEventListener('hashchange',()=>kit.show(location.hash.slice(1)));if(location.hash==='#debt')kit.show('debt');
-const state=()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,step,subject:$('subject').value,section:kit.section,debt:kit.debt?.state()});
-const load=d=>{if(!d?.v)return;if(d.section)setTimeout(()=>{kit.debt?.load(d.debt);kit.show(d.section)});for(const k of texts)$(k).value=d.v[k]??'';own=!!d.own;if(own)$('subject').value=d.subject;go(d.step||step,false)};
-$('reset').onclick=()=>{if(kit.section==='debt')return kit.debt?.reset();const s=state(),f=files,back=kit.forget?.('accident');reads++;wipes++;sorts++;auto.clear();$('yStatus').hidden=true;for(const k of texts)$(k).value='';own=false;files=[];thumbs();go(1);$('contract').focus();toast('تم مسح بيانات الحادث','تراجع',()=>{back?.();files=f;load(s);thumbs()})};
+addEventListener('hashchange',()=>kit.show(location.hash.slice(1)));if(['#debt','#tax'].includes(location.hash))kit.show(location.hash.slice(1));
+const state=()=>({v:Object.fromEntries(texts.map(k=>[k,$(k).value])),own,step,subject:$('subject').value,section:kit.section,debt:kit.debt?.state(),tax:kit.tax?.state()});
+const load=d=>{if(!d?.v)return;if(d.section)setTimeout(()=>{kit.debt?.load(d.debt);kit.tax?.load(d.tax);kit.show(d.section)});for(const k of texts)$(k).value=d.v[k]??'';own=!!d.own;if(own)$('subject').value=d.subject;go(d.step||step,false)};
+$('reset').onclick=()=>{if(kit.section==='debt')return kit.debt?.reset();if(kit.section==='tax')return kit.tax?.reset();const s=state(),f=files,back=kit.forget?.('accident');reads++;wipes++;sorts++;auto.clear();$('yStatus').hidden=true;for(const k of texts)$(k).value='';own=false;files=[];thumbs();go(1);$('contract').focus();toast('تم مسح بيانات الحادث','تراجع',()=>{back?.();files=f;load(s);thumbs()})};
 
 $('contract').onchange=()=>{$('contract').value=contractA($('contract').value);draw()};
 kit.apps={accident:{subject:()=>$('subject').value,html:body,plain(){$('mail').innerHTML=body();return $('mail').innerText},guard,attachments:()=>named().map(a=>({name:a.name,blob:blob(a.f.src)})),

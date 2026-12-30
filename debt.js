@@ -75,7 +75,7 @@ const money=n=>String(Math.round(n*100)/100);
 // ---- Reading text. clean() fixes digits and letter forms; fold() also unifies spelling, one character for one.
 const clean=t=>String(t??'').normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff\u0640\u064b-\u0652]/g,'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/\s+/g,' ').trim();
 const fold=t=>[...t].map(c=>({'أ':'ا','إ':'ا','آ':'ا','ى':'ي','ة':'ه','ک':'ك','ی':'ي'}[c]||(c.toLowerCase().length===1?c.toLowerCase():c))).join('');
-const WORDS=[...F.filter(f=>f[4]).flatMap(f=>f[4].split('|').map((w,i)=>[w,f[0],i])),...DECOY.map(w=>[w,'_',0])].sort((a,b)=>b[0].length-a[0].length);
+let WORDS=[...F.filter(f=>f[4]).flatMap(f=>f[4].split('|').map((w,i)=>[w,f[0],i])),...DECOY.map(w=>[w,'_',0])].sort((a,b)=>b[0].length-a[0].length);
 // Everyday words count as a label only when they stand alone or lead to a colon or a number.
 const LOOSE=new Set(['العميل','المستاجر','العداد','الوقت','الممشي','الوقود','الكيلومتر','customer','renter','branch','total','paid','balance','time','days','vat','mobile','phone','discount','fuel','remaining','outstanding']);
 const LET=/[\p{L}\p{N}]/u,ARAB=/[\u0600-\u06ff]/;
@@ -85,25 +85,34 @@ function fit(kind,t){t=clean(t).replace(/^[\s:\-–|/.،]+|[\s:\-–|/،]+$/g,''
  if(kind==='dt'){const d=fit('date',t);return d&&[d,fit('time',t)].filter(Boolean).join(' ')}
  // Contract numbers: A and ten digits. A letter A read as 4 or 8 comes back as a small a, to be checked by a person.
  if(kind==='aid'){const u=t.replace(/\s/g,''),m=u.match(/(?<![A-Za-z0-9])[Aa]([\dOo]{10})(?![\dOo])/);if(m)return 'A'+m[1].replace(/o/gi,'0');const w=u.match(/(?<!\d)[48]?(\d{10})(?!\d)/);return w?'a'+w[1]:''}
+ if(kind==='vat')return t.replace(/\s/g,'').match(/(?<!\d)3\d{13}3(?!\d)/)?.[0]||'';
+ if(kind==='cr')return t.replace(/(?<=\d)\s(?=\d)/g,'').match(/(?<!\d)[1-24-7]\d{9}(?!\d)/)?.[0]||'';
+ if(kind==='short')return t.replace(/\s/g,'').toUpperCase().match(/^[A-Z]{4}\d{4}$/)?.[0]||'';
+ if(kind==='d4')return t.match(/^\D{0,3}(\d{4})$/)?.[1]||'';
+ if(kind==='d5')return t.match(/^\D{0,3}(\d{5})(\s*-\s*\d{4})?$/)?.[1]||'';
  if(kind==='_')return t;
  if(kind==='time')return t.match(/\b\d{1,2}:\d{2}(:\d{2})?(\s?([ap]m|ص|م)(?![\p{L}]))?/iu)?.[0]||'';
  if(kind==='num'){if(DATE.test(t))return '';const m=t.replace(/(ريال سعودي|ريال|sar|sr|km|كم|يوم|أيام|days?)/gi,' ').trim().match(/^-?\d[\d,٬]*(\.\d+)?$/);return m?m[0].replace(/[,٬]/g,''):''}
  if(kind==='id')return (t.match(/(?=[A-Za-z0-9\/-]*\d{4})[A-Za-z0-9][A-Za-z0-9\/-]{3,24}/g)||[]).find(x=>!/^A\d{10}$/.test(x))||'';
  if(kind==='name')return /\p{L}{2}/u.test(t)&&!/\d{3}/.test(t)&&t.length<80?t:'';
  return t.length<120&&/\p{L}/u.test(t)&&!DATE.test(t)?t:''}
-const KIND={_:'_',...Object.fromEntries(F.map(f=>[f[0],f[3]]))},DATES=['closed','tHold','tBack'];
+let KIND={_:'_',...Object.fromEntries(F.map(f=>[f[0],f[3]]))},DATES=['closed','tHold','tBack'];
 // How far apart two words are, for labels the reader got slightly wrong.
 function apart(a,b){let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]}
 // Poor pictures lose dots first, so labels are also compared by their bare letter shapes.
 const bare=t=>[...t].map(c=>({'ج':'ح','خ':'ح','ت':'ب','ث':'ب','ن':'ب','ي':'ب','ق':'ف','ز':'ر','ذ':'د','ش':'س','ض':'ص','ظ':'ط','غ':'ع','ه':'ه'}[c]||c)).join('');
-const SHAPES=WORDS.filter(w=>w[0].length>=7&&ARAB.test(w[0])).map(([w,k,rank])=>({w:bare(w),k,rank}));
+let STRICT=new Set;
+const shapes=W=>W.filter(w=>w[0].length>=7&&ARAB.test(w[0])).map(([w,k,rank])=>({w:bare(w),k,rank}));let SHAPES=shapes(WORDS);
+// Another section can read with its own labels. A strict label counts only at the edge of its cell, so a street named after a city stays a street.
+const book=(L,decoy,strict)=>{const W=[...L.flatMap(f=>f[4].split('|').map((w,i)=>[w,f[0],i])),...decoy.map(w=>[w,'_',0])].sort((a,b)=>b[0].length-a[0].length);return {W,S:shapes(W),K:{_:'_',...Object.fromEntries(L.map(f=>[f[0],f[3]]))},strict}};
+const matchBy=(b,lines,loose)=>{const old=[WORDS,SHAPES,KIND,STRICT];[WORDS,SHAPES,KIND,STRICT]=[b.W,b.S,b.K,b.strict];try{const m=match(lines,loose);m.labels=lines.some(l=>l.some(c=>cut(c,loose).some(q=>q.k)));return m}finally{[WORDS,SHAPES,KIND,STRICT]=old}};
 function near(t){const at=t.search(/\p{L}/u),m=at<0?'':t.slice(at).match(/^[^\d:|]{6,40}/)?.[0].replace(/[^\p{L}]+$/u,'')||'';if(m.length<6||!ARAB.test(m))return null;const b=bare(m);let best=null,other=9;
  for(const q of SHAPES){if(Math.abs(q.w.length-b.length)>2)continue;const d=apart(b,q.w);if(!best||d<best.d){if(best&&best.k!==q.k)other=best.d;best={d,k:q.k,rank:q.rank,s:at,e:at+m.length}}else if(q.k!==best.k)other=Math.min(other,d)}
  return best&&best.d<=(b.length>11?2:1)&&other-best.d>=(best.d?2:1)?best:null}
 // Cut one cell into labels and values, then list them left to right.
 function cut(cell,loose){const t=clean(cell.t),f=fold(t),hit=[];if(!t)return [];const used=new Uint8Array(t.length);
  for(const [w,k,rank] of WORDS){let i=-1;while((i=f.indexOf(w,i+1))>=0){const e=i+w.length;if((i&&LET.test(f[i-1]))||(e<f.length&&LET.test(f[e])&&LET.test(w.at(-1)))||used.subarray(i,e).some(Boolean))continue;
-  if(LOOSE.has(w)&&!/^\s*([:#=\-–]|[\d.,]+\s*$|$)/.test(f.slice(e)))continue;used.fill(1,i,e);hit.push([i,e,k,rank])}}
+  if(STRICT.size){if(!STRICT.has(w));else{const L=t.slice(0,i).replace(/[\s:|\/.\-]+$/,''),R=t.slice(e).replace(/^[\s:|\/.\-]+/,''),ar=ARAB.test(w);if(/^المدينه$/.test(w)&&/^المنور/.test(R)||L&&(ar?ARAB.test(L):/[A-Za-z]/.test(L))&&!used.subarray(0,i).some(Boolean))continue}}else if(LOOSE.has(w)&&!/^\s*([:#=\-–]|[\d.,]+\s*$|$)/.test(f.slice(e)))continue;used.fill(1,i,e);hit.push([i,e,k,rank])}}
  if(!hit.length&&loose){const n=near(f);if(n){used.fill(1,n.s,n.e);hit.push([n.s,n.e,n.k,n.rank+50])}}
  hit.sort((a,b)=>a[0]-b[0]);const base={x:cell.x,a:cell.a??cell.x-.45,b:cell.b??cell.x+.45,cell},out=[],push=(a,b)=>{const v=t.slice(a,b).replace(/^[\s:\-–|/()#.،]+|[\s:\-–|/()#،]+$/g,'');if(v)out.push({...base,v})};let p=0;
  for(const [a,b,k,rank] of hit){push(p,a);out.push({...base,k,rank,ar:ARAB.test(t.slice(a,b))});p=b}push(p,t.length);
@@ -136,7 +145,7 @@ function match(lines,loose){// lines: arrays of {x,a,b,t}, left to right
   if(DATES.includes(o.g.k)){t=fit('time',b.v);const s=L.find(s=>s.includes(b)),i=s.indexOf(b);for(const q of [s[i+(d==='L'?-1:1)],s[i+(d==='L'?1:-1)],s[i+(d==='L'?-2:2)]])if(!t&&q?.v&&!q.used&&(t=fit('time',q.v)))q.used=true;if(KIND[o.g.k]==='dt'&&t)v=`${fit('date',b.v)} ${t}`}
   (cand[o.g.k]??=[]).push({v,t,rank:o.g.rank,cell:b.cell})};
  for(const o of labels){const d=o.g.ar?'L':'R',b=at[d](o);if(!o.done&&b?.cell===o.g.cell&&ok(o,b))take(o,b,d)}
- const solid=['num','date','id','aid','time','dt'];
+ const solid=['num','date','id','aid','time','dt','vat','cr','short','d4','d5'];
  for(const ar of [true,false]){const G=labels.filter(o=>o.g.ar===ar&&!o.done),base=ar?['L','R','B']:['R','L','B'],n=Object.fromEntries(base.map(d=>[d,G.filter(o=>solid.includes(KIND[o.g.k])&&ok(o,at[d](o))).length]));
   for(const d of [...base].sort((p,q)=>n[q]-n[p]))for(const o of [...G].sort((p,q)=>p.g.rank-q.g.rank)){if(o.done||(d==='B'&&!n.B))continue;const b=at[d](o);if(ok(o,b))take(o,b,d)}}
  for(const k in cand){const c=cand[k].sort((a,b)=>a.rank-b.rank)[0];got[k]=c.v;where[k]=c.cell;if(k==='closed'&&c.t)got.time=c.t}
@@ -145,7 +154,7 @@ function match(lines,loose){// lines: arrays of {x,a,b,t}, left to right
  if(!/^A/.test(got.contract||'')){const c=[...new Set(all.match(/\bA\d{10}\b/g)||[])];if(c.length===1)got.contract=c[0]}
  const tel=mobile(lines);if(tel)got.phone=tel.v;
  Object.defineProperty(got,'unsure',{value:!!tel&&!tel.sure});
- Object.defineProperty(got,'where',{value:where});return got}
+ Object.defineProperty(got,'where',{value:where});Object.defineProperty(got,'cand',{value:cand});return got}
 // Words with positions become lines of cells: a wide gap starts a new cell.
 function group(words){const L=[];for(const w of words.filter(w=>w.t.trim()).sort((a,b)=>a.y-b.y)){const l=L.find(l=>Math.abs(l.y-w.y)<Math.max(l.h,w.h)*.5);if(l)l.w.push(w);else L.push({y:w.y,h:w.h,w:[w]})}
  return L.map(l=>{const c=[];for(const w of l.w.sort((a,b)=>a.x-b.x)){const q=c.at(-1);if(q&&w.x-q.e<l.h*.9){q.w.push(w);q.e=Math.max(q.e,w.x+w.wd)}else c.push({x:w.x,e:w.x+w.wd,w:[w]})}
@@ -489,7 +498,7 @@ async function kinds(f){const {items}=await open(f,()=>{}),named=NAMES.find(n=>n
   return {kind:k||named||(p.doc?'report':'car'),canvas:p.sharp,doc:!!p.doc}}))}
 // Reads one contract file for another section, without touching this one.
 const scan=async(f,say)=>{const {items,lines}=await open(f,say),r=await read(f.name,items,lines,say,['phone']);for(const k of ['contract','yContract'])if(/^a/.test(r.got[k]||'')){r.got[k]='A'+r.got[k].slice(1);r.low.push(k)}r.got.contract||=r.got.yContract;return r.taj?{...r,got:{}}:r};
-kit.debt={warm,scan,kinds,open,look,add,state,load,reset,match,group};
+kit.debt={parts:{clean,fold,ARAB,group,book,matchBy,views,ocrLines,paddle,OCR,open},warm,scan,kinds,open,look,add,state,load,reset,match,group};
 table();go(1,false);
 if(document.readyState==='complete')setTimeout(warm,300);else addEventListener('load',()=>setTimeout(warm,300));
 }

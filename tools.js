@@ -5,7 +5,7 @@ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 // ---- Sending
 const people=read('mail-people',{}),auto=!window.claude&&!!window.googleClient;
 const split=t=>String(t||'').split(/[\s,;،؛]+/).filter(Boolean),good=e=>/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(e);
-for(const s of ['accident','debt']){people[s]??={to:'',cc:''};
+for(const s of ['accident','debt','tax']){people[s]??={to:'',cc:''};
  $('send-'+s).innerHTML=`<h2 tabindex="-1">أرسل الإيميل</h2><div class="stack"><label>إيميل الشخص الأساسي<input id="to-${s}" dir="ltr" inputmode="email" autocomplete="off" placeholder="name@company.com"></label><label>نسخة إلى CC (اختياري)<input id="cc-${s}" dir="ltr" inputmode="email" autocomplete="off"></label></div>
 <p class="note" id="mailNote-${s}" role="status"></p>
 <button class="main big" id="open-${s}" style="margin-top:14px">${auto?'فتح الإيميل كاملًا في Gmail':'نسخ الإيميل وفتح Gmail'}</button>
@@ -48,14 +48,14 @@ async function eml(s){const a='mix'+crypto.randomUUID(),r='rel'+crypto.randomUUI
 // ---- The log: IndexedDB, so pictures and files are kept too
 let base;const db=()=>base??=new Promise((y,n)=>{const r=indexedDB.open('accident-email',1);r.onupgradeneeded=()=>r.result.createObjectStore('log',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)}).catch(e=>{base=null;throw e});
 const run=async(m,f)=>{const d=await db();return new Promise((y,n)=>{const t=d.transaction('log',m),q=f(t.objectStore('log'));t.oncomplete=()=>y(q?.result);t.onerror=t.onabort=()=>n(t.error)})};
-const now={accident:null,debt:null},NAME={accident:'حادث',debt:'مديونية'};
+const now={accident:null,debt:null,tax:null},NAME={accident:'حادث',debt:'مديونية',tax:'فاتورة ضريبية'};
 kit.forget=s=>{const id=now[s];now[s]=null;return ()=>{now[s]=id}};
 async function keep(s){const sum=A[s].summary();if(!sum.any)return toast('اكتب البيانات أولًا ثم احفظ.');
  try{let old=now[s]&&await run('readonly',o=>o.get(now[s]));const t=Date.now(),rec={id:old?.id||crypto.randomUUID(),type:s,made:old?.made||t,saved:t,subject:A[s].subject(),...sum,data:A[s].dump()};
   await run('readwrite',o=>o.put(rec));now[s]=rec.id;navigator.storage?.persist?.().catch(()=>{});toast(old?'تم تحديث السجل':'تم الحفظ في السجل','فتح السجل',()=>kit.show('log'))}
  catch(e){console.warn(e);toast(e?.name==='QuotaExceededError'?'مساحة المتصفح امتلأت. نزّل نسخة احتياطية ثم احذف سجلات قديمة.':'لم يُحفظ السجل. قد يكون المتصفح في وضع التصفح الخفي.')}}
 for(const b of document.querySelectorAll('[data-save]'))b.onclick=()=>keep(b.dataset.save);
-$('log').innerHTML=`<main><div class="grid logbar"><label>بحث<input id="logQ" type="search" placeholder="رقم العقد أو العميل أو اللوحة"></label><label>النوع<select id="logT"><option value="">الكل</option><option value="accident">حوادث</option><option value="debt">مديونيات</option></select></label></div>
+$('log').innerHTML=`<main><div class="grid logbar"><label>بحث<input id="logQ" type="search" placeholder="رقم العقد أو العميل أو اللوحة أو الرقم الضريبي"></label><label>النوع<select id="logT"><option value="">الكل</option><option value="accident">حوادث</option><option value="debt">مديونيات</option><option value="tax">فواتير ضريبية</option></select></label></div>
 <p class="note" id="logN" role="status"></p><div id="logL"></div>
 <div class="acts"><button id="logOut">تنزيل نسخة احتياطية</button><label class="pick small">استرجاع نسخة احتياطية<input type="file" id="logIn" accept=".json,application/json"></label></div>
 <p class="note">السجل محفوظ على هذا المتصفح فقط، ولا يظهر على جهاز آخر. مسح بيانات المتصفح يحذفه، فنزّل نسخة احتياطية من وقت لآخر. النسخة فيها بيانات العملاء وصورهم، فاحفظها في مكان آمن.</p></main>`;
@@ -63,13 +63,13 @@ const day=t=>new Date(t).toLocaleString('ar-EG-u-nu-latn',{year:'numeric',month:
 let all=[];
 async function list(){try{all=(await run('readonly',o=>o.getAll())).map(({data,...r})=>r).sort((a,b)=>b.saved-a.saved)}catch{all=[];$('logN').textContent='السجل غير متاح في هذا المتصفح.';$('logL').innerHTML='';return}paint()}
 function paint(){const q=plainText($('logQ').value.trim()),t=$('logT').value,L=all.filter(r=>(!t||r.type===t)&&(!q||plainText([r.contract,r.client,r.plate,r.subject].join(' ')).includes(q)));
- $('logN').textContent=all.length?`${L.length} من ${all.length} سجل`:'لا توجد سجلات. اضغط «حفظ في السجل» أسفل أي حادث أو مديونية.';
- $('logL').innerHTML=L.map(r=>`<article class="rec ${r.type==='debt'?'debt':'acc'}"><div><b>${NAME[r.type]} <bdi>${esc(r.contract||'بدون رقم عقد')}</bdi></b><span>${esc([r.client,r.plate,r.amount&&'المتبقي '+r.amount].filter(Boolean).join('، '))||'بدون بيانات'}</span><small>${esc(day(r.saved))}${r.missing?`، ناقص ${Number(r.missing)}`:'، مكتمل'}</small></div><button data-open="${esc(r.id)}">فتح</button><button data-gone="${esc(r.id)}">حذف</button></article>`).join('')}
+ $('logN').textContent=all.length?`${L.length} من ${all.length} سجل`:'لا توجد سجلات. اضغط «حفظ في السجل» أسفل أي قسم.';
+ $('logL').innerHTML=L.map(r=>`<article class="rec ${r.type==='accident'?'acc':'debt'}"><div><b>${NAME[r.type]} <bdi>${esc(r.contract||(r.type==='tax'?'بدون رقم ضريبي':'بدون رقم عقد'))}</bdi></b><span>${esc([r.client,r.plate,r.amount&&'المتبقي '+r.amount].filter(Boolean).join('، '))||'بدون بيانات'}</span><small>${esc(day(r.saved))}${r.missing?`، ناقص ${Number(r.missing)}`:'، مكتمل'}</small></div><button data-open="${esc(r.id)}">فتح</button><button data-gone="${esc(r.id)}">حذف</button></article>`).join('')}
 $('logQ').oninput=paint;$('logT').onchange=paint;
 $('logL').onclick=async e=>{const d=e.target.dataset,id=d.open||d.gone;if(!id)return;const r=await run('readonly',o=>o.get(id));if(!r)return list();
  if(d.gone){await run('readwrite',o=>o.delete(id));for(const s in now)if(now[s]===id)now[s]=null;await list();return toast('تم حذف السجل','تراجع',async()=>{await run('readwrite',o=>o.put(r));list()})}
  const s=r.type,go=()=>{A[s].restore(r.data);now[s]=r.id;kit.show(s);toast('تم فتح السجل. التعديل عليه ينحفظ عند الضغط على حفظ في السجل.')};
- if(A[s].summary().any&&now[s]!==r.id)kit.ask({title:'فتح السجل',html:`<p>البيانات المكتوبة الآن في قسم ${s==='debt'?'المديونية':'الحادث'} ستُستبدل. احفظها في السجل أولًا لو تحتاجها.</p>`,label:'فتح السجل',go,back(){kit.show(s)}});else go()};
+ if(A[s].summary().any&&now[s]!==r.id)kit.ask({title:'فتح السجل',html:`<p>البيانات المكتوبة الآن في قسم ${{debt:'المديونية',tax:'الفاتورة الضريبية'}[s]||'الحادث'} ستُستبدل. احفظها في السجل أولًا لو تحتاجها.</p>`,label:'فتح السجل',go,back(){kit.show(s)}});else go()};
 // Backup: one JSON file. Files inside records become data: text and back.
 const toText=b=>new Promise((y,n)=>{const r=new FileReader;r.onload=()=>y(r.result);r.onerror=n;r.readAsDataURL(b)});
 $('logOut').onclick=async()=>{try{const R=await run('readonly',o=>o.getAll());if(!R.length)return toast('السجل فاضي.');for(const r of R)for(const f of r.data.files||[])if(f.file)f.file={name:f.file.name,type:f.file.type,data:await toText(f.file)};
@@ -84,7 +84,7 @@ $('logIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
  for(const r of j.records){if(!A[r?.type]||!r.data)continue;const id=/^[\w-]{8,64}$/.test(r.id)?r.id:crypto.randomUUID(),old=await run('readonly',o=>o.get(id));if(old&&old.saved>=+r.saved)continue;
   const o={id,type:r.type,made:+r.made||Date.now(),saved:+r.saved||Date.now(),subject:txt(r.subject),contract:txt(r.contract,40),client:txt(r.client,200),plate:txt(r.plate,40),amount:txt(r.amount,40),missing:int(r.missing),any:true,data:A[r.type].clean(r.data,txt)};o.data.files=(Array.isArray(r.data.files)?r.data.files:[]).slice(0,200).map(cleanFile).filter(Boolean);await run('readwrite',s=>s.put(o));n++}
  await list();toast(`تم استرجاع ${n} سجل`)}catch(err){console.warn(err);toast('هذا الملف ليس نسخة احتياطية من السجل.')}};
-kit.refresh=refresh;kit.list=list;refresh('accident');refresh('debt');if(location.hash==='#log')kit.show('log');
+kit.refresh=refresh;kit.list=list;refresh('accident');refresh('debt');refresh('tax');if(location.hash==='#log')kit.show('log');
 }
 
 // The moving 3D logo is loaded after everything else; people who ask for less motion keep the still picture.
